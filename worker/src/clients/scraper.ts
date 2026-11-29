@@ -161,9 +161,13 @@ export async function matchCompanies(
 /**
  * Trigger a scrape across all active registry targets. Fire-and-forget (202).
  *
- * Note: scraper has no per-target /search filter, so calling this after adding
- * one company runs the full active registry. Acceptable for a small registry;
- * worth revisiting if registry grows.
+ * Every run scrapes the whole registry (there is no per-target /search), and
+ * this is called once per company a profile adds. That is safe only because
+ * the scraper coalesces: while a run is going, further calls queue ONE
+ * follow-up that reads the newest directives when it starts, so a bulk add of
+ * N companies costs at most two runs (hadoku-scrapers-collab 41dd5c2). Before
+ * that, 16 adds on 2026-11-27 ran up to 13 full scrapes at once and pushed D1
+ * into "overloaded" (#48).
  */
 export async function triggerSearch(env: AppEnv): Promise<void> {
 	const response = await scraperFetch(env, '/api/v1/jobboards/search', {
