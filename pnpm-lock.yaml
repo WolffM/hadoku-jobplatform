@@ -49,11 +49,11 @@ importers:
         specifier: npm:@hadoku/logger@1.4.5
         version: '@hadoku/logger@1.4.5'
       '@wolffm/task-ui-components':
-        specifier: npm:@hadoku/task-ui-components@4.23.49
-        version: '@hadoku/task-ui-components@4.23.49(@hadoku/themes@5.14.19(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)'
+        specifier: npm:@hadoku/task-ui-components@4.23.50
+        version: '@hadoku/task-ui-components@4.23.50(@hadoku/themes@5.14.20(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)'
       '@wolffm/themes':
-        specifier: npm:@hadoku/themes@5.14.19
-        version: '@hadoku/themes@5.14.19(react@19.2.4)'
+        specifier: npm:@hadoku/themes@5.14.20
+        version: '@hadoku/themes@5.14.20(react@19.2.4)'
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -695,15 +695,15 @@ packages:
       react:
         optional: true
 
-  '@hadoku/task-ui-components@4.23.49':
-    resolution: {integrity: sha512-SnUwqtTpK04F2OsQpO3FO7T0D+FsjFYp2gZCc2YBDjpLShmdqAGs5Iq27O94oSGLN/twV+oUHu9yN3bTxhYdZg==}
+  '@hadoku/task-ui-components@4.23.50':
+    resolution: {integrity: sha512-4oTTZzJGMA7WJMJka5EoKz0iN9sqEnEkd71YgO6qyBOrCmoXg+lRHAUddYcVKSx8LqUuRXCCva6RwI0L2HTgVA==}
     peerDependencies:
       '@wolffm/themes': '*'
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
 
-  '@hadoku/themes@5.14.19':
-    resolution: {integrity: sha512-tKsKPZ4novF1QjpbRgJxVrLxgxxiduveWQU+YvrzNeOjw6UNPITmutvEOljGOWx4w86RrFayWj3jBq6csgur9g==}
+  '@hadoku/themes@5.14.20':
+    resolution: {integrity: sha512-WJyVk7HJCEJozI524wXlIM1+DFnnPoPnPdJHbQf7NUlSxc3lmTLa88XWL4Bp7eI6fWTKDjhnCa+Vx1FLW4d4oA==}
     hasBin: true
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
@@ -3252,13 +3252,13 @@ snapshots:
     optionalDependencies:
       react: 19.2.4
 
-  '@hadoku/task-ui-components@4.23.49(@hadoku/themes@5.14.19(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@hadoku/task-ui-components@4.23.50(@hadoku/themes@5.14.20(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
-      '@wolffm/themes': '@hadoku/themes@5.14.19(react@19.2.4)'
+      '@wolffm/themes': '@hadoku/themes@5.14.20(react@19.2.4)'
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
 
-  '@hadoku/themes@5.14.19(react@19.2.4)':
+  '@hadoku/themes@5.14.20(react@19.2.4)':
     dependencies:
       '@wolffm/prefs-client': '@hadoku/prefs-client@1.2.2(react@19.2.4)(zod@4.3.6)'
       zod: 4.3.6
