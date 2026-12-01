@@ -1,0 +1,84 @@
+# vibeCheck: static analysis that files issues for security holes, leaked
+# secrets, vulnerable dependencies, dead code, duplicate code, import cycles
+# and workflow misconfiguration. Nothing it files is fixed until the operator
+# approves it (hadoku_site's vibecheck-issues skill).
+#
+# Written by hadoku_site scripts/admin/vibecheck-rollout.mjs; edit the
+# template there, not this copy.
+#
+# No `schedule:`. hadoku_site's ci:vibecheck-fanout dispatches this nightly
+# when the repo has changed enough since its last scan, or the last scan is
+# old enough that new advisories may apply, paced across the fleet so the
+# claws never see a burst (2026-08-24: eleven same-minute schedules corrupted
+# the pnpm stores on claw-2 and claw-3).
+name: vibeCheck
+
+on:
+  repository_dispatch:
+    types: [vibecheck_scan]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  security-events: write
+  packages: read
+
+concurrency:
+  group: vibecheck
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    name: Static Analysis
+    runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
+    timeout-minutes: 45
+    steps:
+      - name: Mark the start, so the reported duration is real
+        run: echo "JOB_STARTED_AT=$(date -u +%s)" >> "$GITHUB_ENV"
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # knip and the dependency scanners read installed packages, and the
+      # @wolffm scope is private: the registry token comes from the vault.
+      - uses: WolffM/hadoku-actions/setup-pnpm@v1
+        id: pnpm
+        if: hashFiles('package.json') != ''
+        with:
+          node-version: '24'
+          npm-token: ${{ secrets.HADOKU_NPM_READ_TOKEN }}
+          vault-key: ${{ secrets.KEY_SERVICE_JOBPLATFORM }}
+
+      - name: Run vibeCheck
+        uses: WolffM/vibecheck@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          cadence: weekly
+          severity_threshold: medium
+          confidence_threshold: medium
+          skip_issues: false
+          autofix_prs: false
+        env:
+          NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
+
+      - name: Upload analysis results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: vibecheck-results
+          path: .vibecheck-output/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      # Dispatched by a cron, so nobody is watching this run: it says when it
+      # failed itself. always(), so a recovery reports too.
+      - name: Report the outcome so a silent failure can't hide
+        if: always()
+        uses: WolffM/hadoku-actions/report-job@v1
+        with:
+          job-name: 'jobplatform:vibecheck'
+          service-key: ${{ secrets.KEY_SERVICE_JOBPLATFORM }}
+          started-at: ${{ env.JOB_STARTED_AT }}
