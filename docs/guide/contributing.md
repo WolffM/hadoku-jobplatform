@@ -183,6 +183,10 @@ platform's site repo to pull the new versions and redeploy. **Versions are
 CI's, never a commit's**: the publish workflow sets each package to the
 registry's newest version plus one patch; nobody edits a version by hand.
 
+Before each publish, the `publish-gate` step compares the built tarball with
+the registry's newest and notes whether it would skip it as unchanged. It
+runs in report mode, so every change still publishes.
+
 ## Trivia
 
 A dependency's newly tightened lint rule once blocked every `@wolffm/*`

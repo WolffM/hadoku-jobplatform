@@ -264,14 +264,42 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
+      # Skip a publish whose tarball is equivalent to the registry's newest:
+      # same files and runtime manifest, only the version, commit SHA, chunk
+      # hashes and devDependencies moved (hadoku-actions publish-gate; the plan
+      # is hadoku_site docs/planning/publish-gate-2026-11-25.md). A bot
+      # dependency bump that changes nothing shipped then sets off no site
+      # update, deploy or fan-out. A dispatch always ships.
+      #
+      # REPORT MODE: `ships` is always 'true' and the would-be verdict is a
+      # notice. Only the publish steps (and the npmjs leg) read `ships`; the
+      # registry check, the dispatch and the redeploy must not (check:repo-policy
+      # enforces it), because after a skip package.json holds the newest
+      # version and everything after the publish runs exactly as on a re-run.
+      - name: Gate the UI package publish
+        id: ui_gate
+        if: steps.ui_changed.outputs.changed == 'true'
+        uses: WolffM/hadoku-actions/publish-gate@v1
+        env:
+          NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
+
       - name: Publish UI package
-        if: steps.ui_changed.outputs.changed == 'true' && steps.ui_version.outputs.published != 'true'
+        if: steps.ui_changed.outputs.changed == 'true' && steps.ui_version.outputs.published != 'true' && steps.ui_gate.outputs.ships == 'true'
         run: pnpm publish --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Gate the worker package publish
+        id: worker_gate
+        if: steps.worker_changed.outputs.changed == 'true'
+        uses: WolffM/hadoku-actions/publish-gate@v1
+        with:
+          package-dirs: worker
+        env:
+          NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
+
       - name: Publish worker package
-        if: steps.worker_changed.outputs.changed == 'true' && steps.worker_version.outputs.published != 'true'
+        if: steps.worker_changed.outputs.changed == 'true' && steps.worker_version.outputs.published != 'true' && steps.worker_gate.outputs.ships == 'true'
         run: pnpm --filter @wolffm/jobplatform-worker publish --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -299,9 +327,19 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
+      - name: Gate the JobPulse package publish
+        id: jobpulse_gate
+        if: needs.jobpulse-build.result == 'success' && needs.jobpulse-build.outputs.built == 'true'
+        uses: WolffM/hadoku-actions/publish-gate@v1
+        with:
+          package-dirs: jobpulse
+          packer: npm
+        env:
+          NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
+
       - name: Publish the JobPulse package
         id: jobpulse_publish
-        if: needs.jobpulse-build.result == 'success' && needs.jobpulse-build.outputs.built == 'true' && steps.jobpulse_version.outputs.published != 'true'
+        if: needs.jobpulse-build.result == 'success' && needs.jobpulse-build.outputs.built == 'true' && steps.jobpulse_version.outputs.published != 'true' && steps.jobpulse_gate.outputs.ships == 'true'
         working-directory: jobpulse
         run: npm publish --ignore-scripts
         env:
@@ -376,13 +414,13 @@ jobs:
       # docs/operations/NPMJS_PUBLISHING.md). AFTER the notify, so an npmjs
       # problem never holds back a fleet release.
       - name: Stage the UI package for npmjs
-        if: steps.ui_changed.outputs.changed == 'true'
+        if: steps.ui_changed.outputs.changed == 'true' && steps.ui_gate.outputs.ships == 'true'
         uses: WolffM/hadoku-actions/publish-npmjs@v1
         with:
           package-dir: .
 
       - name: Stage the worker package for npmjs
-        if: steps.worker_changed.outputs.changed == 'true'
+        if: steps.worker_changed.outputs.changed == 'true' && steps.worker_gate.outputs.ships == 'true'
         uses: WolffM/hadoku-actions/publish-npmjs@v1
         with:
           package-dir: worker
