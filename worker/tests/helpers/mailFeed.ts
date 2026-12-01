@@ -9,7 +9,6 @@ export interface FeedMessage {
 	fromDomain: string;
 	subject: string;
 	body: string;
-	source: 'live' | 'archive';
 }
 
 /** A loopback contact-api. Records the key it was presented. */

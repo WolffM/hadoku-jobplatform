@@ -21,7 +21,6 @@ function mail(over: Partial<FeedMessage> & { subject: string; id: string }): Fee
 		from: 'no-reply@us.greenhouse-mail.io',
 		fromDomain: 'us.greenhouse-mail.io',
 		body: 'irrelevant — bodies are never persisted',
-		source: 'live',
 		...over,
 	};
 }

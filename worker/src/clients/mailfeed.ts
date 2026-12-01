@@ -23,7 +23,6 @@ export interface MailMessage {
 	fromDomain: string;
 	subject: string;
 	body: string;
-	source: 'live' | 'archive';
 }
 
 export interface MailPage {
