@@ -64,6 +64,9 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
+      # .vibecheck-output is a dot-directory, which upload-artifact skips unless
+      # told otherwise: until 2026-12-02 every scan uploaded nothing, and
+      # `ignore` hid it.
       - name: Upload analysis results
         if: always()
         uses: actions/upload-artifact@v6
@@ -71,7 +74,8 @@ jobs:
           name: vibecheck-results
           path: .vibecheck-output/
           retention-days: 14
-          if-no-files-found: ignore
+          include-hidden-files: true
+          if-no-files-found: warn
 
       # Dispatched by a cron, so nobody is watching this run: it says when it
       # failed itself. always(), so a recovery reports too.
