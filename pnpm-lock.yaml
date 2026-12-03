@@ -46,14 +46,14 @@ importers:
         specifier: npm:@hadoku/dev-vault@^1.5.8
         version: '@hadoku/dev-vault@1.5.8'
       '@wolffm/logger':
-        specifier: npm:@hadoku/logger@1.4.5
-        version: '@hadoku/logger@1.4.5'
+        specifier: npm:@hadoku/logger@1.4.6
+        version: '@hadoku/logger@1.4.6'
       '@wolffm/task-ui-components':
-        specifier: npm:@hadoku/task-ui-components@4.23.51
-        version: '@hadoku/task-ui-components@4.23.51(@hadoku/themes@5.14.21(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)'
+        specifier: npm:@hadoku/task-ui-components@4.23.52
+        version: '@hadoku/task-ui-components@4.23.52(@hadoku/themes@5.14.22(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)'
       '@wolffm/themes':
-        specifier: npm:@hadoku/themes@5.14.21
-        version: '@hadoku/themes@5.14.21(react@19.2.4)'
+        specifier: npm:@hadoku/themes@5.14.22
+        version: '@hadoku/themes@5.14.22(react@19.2.4)'
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -681,12 +681,12 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@hadoku/logger@1.4.5':
-    resolution: {integrity: sha512-I9IJpC9urBVLwe/3EAY0tc/A+NWLZRdWoAxOrvYHVMegZzAeTsqiDBYkgdUrtAgs71F/Ja+T+KNazrUbsQV1mA==}
+  '@hadoku/logger@1.4.6':
+    resolution: {integrity: sha512-4eaCKMthzG/DreYW+CmydQ+9i9br2Jyxl4C8daWpUxxwOH2Ej2pCSXBnnrx50SpfhdtsVsH0at5expu2/1D14A==}
     engines: {node: '>=18'}
 
-  '@hadoku/prefs-client@1.2.3':
-    resolution: {integrity: sha512-UhW5wE+hxaW+wcs658ifsI4BT336lbdYM7hgXDt5RmIA6WIk/d8Jb5vQa5Ktke5/2W10tLT8qfsd8W/JtginnA==}
+  '@hadoku/prefs-client@1.2.4':
+    resolution: {integrity: sha512-VFFyUmP9Iv3ed01TMRQEoufGESymL88jFUNg2LJSWr/JLIxOejnf88ERHsC3x4jEYVzVzyvIslyyJ+2TYe4Pzg==}
     engines: {node: '>=18'}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
@@ -695,15 +695,15 @@ packages:
       react:
         optional: true
 
-  '@hadoku/task-ui-components@4.23.51':
-    resolution: {integrity: sha512-xcOReyqR+NEZ+6zvTH2/GLy5Zq2TNvVj4V9XJEmAnD4asGm5oHmbuiCzk7hpaOvpzXfEr7CsfVytH7UR3Hr9rA==}
+  '@hadoku/task-ui-components@4.23.52':
+    resolution: {integrity: sha512-EGP25Iu2Bb5aHMNqYsATEdpDE/N7xI1m99K8kuTA5SAAdaoYwTAlp12dPu0wc2W+Q25rGpfpzaVOWa7VRLA/Jg==}
     peerDependencies:
       '@wolffm/themes': '*'
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
 
-  '@hadoku/themes@5.14.21':
-    resolution: {integrity: sha512-BGKObZRmMf1LvfDfVU3flgev1GMmzwTbZkXO40DZXFnJGPfQeWU62YC1+M/5NJF0RqENvcB2YZaf2x6mmV5Uig==}
+  '@hadoku/themes@5.14.22':
+    resolution: {integrity: sha512-7JPuCYPSgD10nabyzWPWWbHIc24cP13B8QGJ/u9PJ52N1Wmq274bLAkFwdetHfU9L5pgp6NeTE42CM8mo4qM7g==}
     hasBin: true
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
@@ -3244,23 +3244,23 @@ snapshots:
 
   '@hadoku/dev-vault@1.5.8': {}
 
-  '@hadoku/logger@1.4.5': {}
+  '@hadoku/logger@1.4.6': {}
 
-  '@hadoku/prefs-client@1.2.3(react@19.2.4)(zod@4.3.6)':
+  '@hadoku/prefs-client@1.2.4(react@19.2.4)(zod@4.3.6)':
     dependencies:
       zod: 4.3.6
     optionalDependencies:
       react: 19.2.4
 
-  '@hadoku/task-ui-components@4.23.51(@hadoku/themes@5.14.21(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@hadoku/task-ui-components@4.23.52(@hadoku/themes@5.14.22(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
-      '@wolffm/themes': '@hadoku/themes@5.14.21(react@19.2.4)'
+      '@wolffm/themes': '@hadoku/themes@5.14.22(react@19.2.4)'
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
 
-  '@hadoku/themes@5.14.21(react@19.2.4)':
+  '@hadoku/themes@5.14.22(react@19.2.4)':
     dependencies:
-      '@wolffm/prefs-client': '@hadoku/prefs-client@1.2.3(react@19.2.4)(zod@4.3.6)'
+      '@wolffm/prefs-client': '@hadoku/prefs-client@1.2.4(react@19.2.4)(zod@4.3.6)'
       zod: 4.3.6
     optionalDependencies:
       react: 19.2.4
@@ -3268,7 +3268,7 @@ snapshots:
   '@hadoku/worker-utils@2.0.3(hono@4.12.9)(zod@4.6.7)':
     dependencies:
       '@hono/zod-openapi': 1.2.3(hono@4.12.9)(zod@4.6.7)
-      '@wolffm/logger': '@hadoku/logger@1.4.5'
+      '@wolffm/logger': '@hadoku/logger@1.4.6'
       hono: 4.12.9
     transitivePeerDependencies:
       - zod
