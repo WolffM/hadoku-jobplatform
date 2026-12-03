@@ -31,7 +31,9 @@ concurrency:
 jobs:
   analyze:
     name: Static Analysis
-    runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
+    # `avx2` is earned (fleet-manager's capability registry): knip's native
+    # parser dies with "Illegal instruction" on a runner without it.
+    runs-on: ${{ fromJSON(format('["{0}","avx2"]', join(fromJSON(vars.CI_RUNNER), '","'))) }}
     timeout-minutes: 45
     steps:
       - name: Mark the start, so the reported duration is real
