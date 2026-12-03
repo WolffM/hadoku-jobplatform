@@ -13,10 +13,12 @@
  *
  * Exits non-zero on the first failed check.
  */
+import { keyHeaders } from './install-id.mjs'
+
 const KEY = process.env.FRIEND_KEY
 if (!KEY) throw new Error('FRIEND_KEY is not set — run through dev-vault')
 const API = 'https://hadoku.me/jobplatform/api'
-const H = { 'X-User-Key': KEY, 'User-Agent': 'Mozilla/5.0 hadoku-agent (verify-merge-prod)' }
+const H = { ...keyHeaders(KEY), 'User-Agent': 'Mozilla/5.0 hadoku-agent (verify-merge-prod)' }
 
 let failures = 0
 function check(ok, label, detail = '') {
