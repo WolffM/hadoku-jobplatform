@@ -302,7 +302,7 @@ saw. If the log can't answer, add telemetry.
 
 ```sh
 K=$(node -p "require('./.devvault.local.json').key")
-curl -s -A "Mozilla/5.0 hadoku-agent" -H "X-User-Key: $K" \
+curl -s -A "Mozilla/5.0 hadoku-agent" -H "X-User-Key: $K" -H "X-Hadoku-Install: $(cat ~/.config/hadoku/install-id 2>/dev/null)" \
   "https://hadoku.me/health/api/logs/query?path=/jobplatform&since=2026-10-27T00:00:00Z&limit=200"
 ```
 
