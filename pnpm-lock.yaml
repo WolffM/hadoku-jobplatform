@@ -43,8 +43,8 @@ importers:
         specifier: npm:@hadoku/catalogue@^1.0.18
         version: '@hadoku/catalogue@1.0.18'
       '@wolffm/dev-vault':
-        specifier: npm:@hadoku/dev-vault@^1.5.8
-        version: '@hadoku/dev-vault@1.5.8'
+        specifier: npm:@hadoku/dev-vault@^1.5.9
+        version: '@hadoku/dev-vault@1.5.9'
       '@wolffm/logger':
         specifier: npm:@hadoku/logger@1.4.6
         version: '@hadoku/logger@1.4.6'
@@ -676,8 +676,8 @@ packages:
     resolution: {integrity: sha512-K+poigLmaEhXQcB54y8as3HsDyjmYAVQwZBEImjRB0jA8waNWpo4PYq7bFRXtubd0+rt5Jsmom22slCO+YCOhA==}
     engines: {node: '>=18'}
 
-  '@hadoku/dev-vault@1.5.8':
-    resolution: {integrity: sha512-swZQJrSmtIy4gUwNfWRy6JlB4xtSHSqVKkMA49WJoC4qZaKsQDojmhblO6pDESfc5cAjUkazTL+a1LiFkb888w==}
+  '@hadoku/dev-vault@1.5.9':
+    resolution: {integrity: sha512-3Jd3Kyjdj0o00nbJYsXXo7aMpCk5dOYx1yN5jJbqXXqccigafTxGqW26grxsX/pzn66I+/Y+jQHIJnJYZHJSsg==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -3242,7 +3242,7 @@ snapshots:
 
   '@hadoku/catalogue@1.0.18': {}
 
-  '@hadoku/dev-vault@1.5.8': {}
+  '@hadoku/dev-vault@1.5.9': {}
 
   '@hadoku/logger@1.4.6': {}
 
