@@ -43,11 +43,11 @@ importers:
         specifier: npm:@hadoku/catalogue@^1.0.18
         version: '@hadoku/catalogue@1.0.18'
       '@wolffm/dev-vault':
-        specifier: npm:@hadoku/dev-vault@^1.5.9
-        version: '@hadoku/dev-vault@1.5.9'
+        specifier: npm:@hadoku/dev-vault@^1.5.10
+        version: '@hadoku/dev-vault@1.5.10'
       '@wolffm/logger':
-        specifier: npm:@hadoku/logger@1.4.6
-        version: '@hadoku/logger@1.4.6'
+        specifier: npm:@hadoku/logger@1.4.7
+        version: '@hadoku/logger@1.4.7'
       '@wolffm/task-ui-components':
         specifier: npm:@hadoku/task-ui-components@4.23.52
         version: '@hadoku/task-ui-components@4.23.52(@hadoku/themes@5.14.22(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)'
@@ -676,13 +676,13 @@ packages:
     resolution: {integrity: sha512-K+poigLmaEhXQcB54y8as3HsDyjmYAVQwZBEImjRB0jA8waNWpo4PYq7bFRXtubd0+rt5Jsmom22slCO+YCOhA==}
     engines: {node: '>=18'}
 
-  '@hadoku/dev-vault@1.5.9':
-    resolution: {integrity: sha512-3Jd3Kyjdj0o00nbJYsXXo7aMpCk5dOYx1yN5jJbqXXqccigafTxGqW26grxsX/pzn66I+/Y+jQHIJnJYZHJSsg==}
+  '@hadoku/dev-vault@1.5.10':
+    resolution: {integrity: sha512-bICgve4n/9/M4KxwhShkTc9HVJABqqI9d32Y29X7VCYrmjp/MpnK06gFPxz3wLpi6GT9mWy8pRxM+aZAbAFQBQ==}
     engines: {node: '>=18'}
     hasBin: true
 
-  '@hadoku/logger@1.4.6':
-    resolution: {integrity: sha512-4eaCKMthzG/DreYW+CmydQ+9i9br2Jyxl4C8daWpUxxwOH2Ej2pCSXBnnrx50SpfhdtsVsH0at5expu2/1D14A==}
+  '@hadoku/logger@1.4.7':
+    resolution: {integrity: sha512-sxl6chlxRC69HlAHJiNV+5C0tfeeBWSWvLR9eCKcd8HtOxP1nL3hb9xw7QqX7cWUSdv2vA9zBH4OMw64TiIqvQ==}
     engines: {node: '>=18'}
 
   '@hadoku/prefs-client@1.2.4':
@@ -3242,9 +3242,9 @@ snapshots:
 
   '@hadoku/catalogue@1.0.18': {}
 
-  '@hadoku/dev-vault@1.5.9': {}
+  '@hadoku/dev-vault@1.5.10': {}
 
-  '@hadoku/logger@1.4.6': {}
+  '@hadoku/logger@1.4.7': {}
 
   '@hadoku/prefs-client@1.2.4(react@19.2.4)(zod@4.3.6)':
     dependencies:
@@ -3268,7 +3268,7 @@ snapshots:
   '@hadoku/worker-utils@2.0.4(hono@4.12.9)(zod@4.6.7)':
     dependencies:
       '@hono/zod-openapi': 1.2.3(hono@4.12.9)(zod@4.6.7)
-      '@wolffm/logger': '@hadoku/logger@1.4.6'
+      '@wolffm/logger': '@hadoku/logger@1.4.7'
       hono: 4.12.9
     transitivePeerDependencies:
       - zod
