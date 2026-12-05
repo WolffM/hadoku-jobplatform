@@ -80,13 +80,7 @@ function toApplication(row: ApplicationRow) {
 		variant_slug: row.variant_slug,
 		mode: row.mode as 'review' | 'auto',
 		status: row.status as
-			| 'queued'
-			| 'filled'
-			| 'approved'
-			| 'submitted'
-			| 'needs_manual'
-			| 'failed'
-			| 'job_closed',
+			'queued' | 'filled' | 'approved' | 'submitted' | 'needs_manual' | 'failed' | 'job_closed',
 		error: row.error,
 		evidence: parseEvidence(row.evidence),
 		approved_fingerprint: row.approved_fingerprint,
@@ -240,8 +234,7 @@ export function registerApplicationRoutes(app: JobsApp): void {
 			// Body is optional; zod-openapi validates {} for a body-less POST, which
 			// skips schema defaults — so the 'review' default lives here.
 			const body = c.req.valid('json') as
-				| { mode?: 'review' | 'auto'; force?: boolean; ownerName?: string }
-				| undefined;
+				{ mode?: 'review' | 'auto'; force?: boolean; ownerName?: string } | undefined;
 			const mode = body?.mode ?? 'review';
 			const who = await effectiveUserId(c, body?.ownerName);
 			if (isEffectiveUserError(who)) return c.json(who.error.body, who.error.status);

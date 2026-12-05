@@ -121,8 +121,7 @@ export interface IdentityRefusal {
 
 /** What `effectiveUserId` decided, or the response the caller should get. */
 export type EffectiveUser =
-	| { userId: string; onBehalfOf: string | null }
-	| { error: IdentityRefusal };
+	{ userId: string; onBehalfOf: string | null } | { error: IdentityRefusal };
 
 export function isEffectiveUserError(v: EffectiveUser): v is { error: IdentityRefusal } {
 	return 'error' in v;
@@ -254,14 +253,7 @@ export async function effectiveUserId(
 export function asApplicationStatus(
 	value: string | null
 ):
-	| 'queued'
-	| 'filled'
-	| 'approved'
-	| 'submitted'
-	| 'needs_manual'
-	| 'failed'
-	| 'job_closed'
-	| null {
+	'queued' | 'filled' | 'approved' | 'submitted' | 'needs_manual' | 'failed' | 'job_closed' | null {
 	switch (value) {
 		case 'queued':
 		case 'filled':

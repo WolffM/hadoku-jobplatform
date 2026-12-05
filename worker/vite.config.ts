@@ -1,13 +1,7 @@
 import { defineConfig } from 'vite';
-import dts from 'vite-plugin-dts';
 
+// Declarations come from `tsc -p tsconfig.build.json`, which runs after this build.
 export default defineConfig({
-	plugins: [
-		dts({
-			rollupTypes: true,
-			outDir: 'dist',
-		}),
-	],
 	build: {
 		lib: {
 			entry: 'src/index.ts',

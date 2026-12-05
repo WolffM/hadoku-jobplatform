@@ -24,13 +24,7 @@ export type RoleTrack = 'ic' | 'manager' | 'unknown'
  * hasn't touched a job yet. Writeable values exclude 'new' (no row = 'new').
  */
 export type JobStateWrite =
-  | 'interested'
-  | 'dismissed'
-  | 'saved'
-  | 'applied'
-  | 'interviewing'
-  | 'offered'
-  | 'rejected'
+  'interested' | 'dismissed' | 'saved' | 'applied' | 'interviewing' | 'offered' | 'rejected'
 export type JobStateRead = 'new' | JobStateWrite
 
 /** A curation vote on a posting: thumbs up or thumbs down. */
@@ -38,15 +32,7 @@ export type VoteValue = 1 | -1
 
 /** Mirrors FEEDBACK_REASONS in worker/src/schemas.ts — one axis per vote. */
 export type FeedbackReason =
-  | 'pay'
-  | 'location'
-  | 'stack'
-  | 'domain'
-  | 'level'
-  | 'company'
-  | 'comp'
-  | 'fit'
-  | 'other'
+  'pay' | 'location' | 'stack' | 'domain' | 'level' | 'company' | 'comp' | 'fit' | 'other'
 
 export interface JobSummary {
   id: string
@@ -445,13 +431,7 @@ export async function clearJobState(
 // ============================================================================
 
 export type ApplicationStatus =
-  | 'queued'
-  | 'filled'
-  | 'approved'
-  | 'submitted'
-  | 'needs_manual'
-  | 'failed'
-  | 'job_closed'
+  'queued' | 'filled' | 'approved' | 'submitted' | 'needs_manual' | 'failed' | 'job_closed'
 
 export interface ApplicationSummary {
   id: string

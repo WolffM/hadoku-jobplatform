@@ -87,7 +87,7 @@ export function VoteControl({
   // Close the popover when focus leaves the control — covers both tabbing
   // away and clicking elsewhere, without a document-level listener.
   const handleBlur = (e: FocusEvent) => {
-    if (!rootRef.current?.contains(e.relatedTarget as Node)) setOpenFor(null)
+    if (!rootRef.current?.contains(e.relatedTarget)) setOpenFor(null)
   }
 
   const handleKeyDown = (e: KeyboardEvent) => {

@@ -118,7 +118,7 @@ export function registerDetailRoute(app: JobsApp): void {
 						   AND a.status IN ('filled', 'approved', 'submitted')
 						 LIMIT 1`
 					)
-					.bind(userId, row.ats as string, row.slug as string)
+					.bind(userId, row.ats, row.slug)
 					.first<{ 1: number }>();
 				applyVerified = proven !== null;
 			}
@@ -139,8 +139,7 @@ export function registerDetailRoute(app: JobsApp): void {
 						.bind(id, userId),
 				]);
 				const stateRow = stateRes.results[0] as unknown as
-					| (TrackingRow & { state: string; updated_at: string })
-					| undefined;
+					(TrackingRow & { state: string; updated_at: string }) | undefined;
 				state = asJobStateRead(stateRow?.state);
 				stateUpdatedAt = stateRow?.updated_at ?? null;
 				tracking = stateRow ? toTracking(stateRow) : null;
