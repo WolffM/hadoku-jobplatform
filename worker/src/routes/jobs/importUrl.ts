@@ -25,12 +25,7 @@
  * text, escaped, never HTML.
  */
 import { createRoute, z } from '@hono/zod-openapi';
-import {
-	ErrorResponseSchema,
-	IdentityErrorResponseSchema,
-	IngestJobSchema,
-	JobStateSchema,
-} from '../../schemas.js';
+import { ErrorResponseSchema, IngestJobSchema, JobStateSchema } from '../../schemas.js';
 import { extractPosting, ScraperClientError } from '../../clients/scraper.js';
 import {
 	insertJobStatement,
@@ -43,9 +38,11 @@ import { isTestBoardPosting } from '../../testBoards.js';
 import {
 	effectiveUserId,
 	gateAuthed,
+	IDENTITY_ERROR_RESPONSES,
+	identityError,
 	isEffectiveUserError,
-	ownerNameQuery,
 	type JobsApp,
+	ownerNameQuery,
 } from './shared.js';
 import type { AppEnv } from '../../types.js';
 import { recordEvent } from '../../opEvents.js';
@@ -185,18 +182,8 @@ export function registerImportRoute(app: JobsApp): void {
 					description: 'Imported (or found, and added to the pipeline)',
 					content: { 'application/json': { schema: ImportedSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				404: {
-					description: 'The board no longer lists that posting, or no such owner name',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				409: {
-					description: 'That owner name has never signed in',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
+				...IDENTITY_ERROR_RESPONSES,
+				404: identityError('The board no longer lists that posting, or no such owner name'),
 				422: {
 					description: 'No posting could be read from that page (or it is a LinkedIn URL)',
 					content: { 'application/json': { schema: ErrorResponseSchema } },
@@ -204,10 +191,6 @@ export function registerImportRoute(app: JobsApp): void {
 				502: {
 					description: 'The site, or the scraper, could not be reached',
 					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
-				503: {
-					description: 'Identity could not be resolved right now — retry',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
 				},
 			},
 		}),

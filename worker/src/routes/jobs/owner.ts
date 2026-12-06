@@ -4,12 +4,17 @@ import { resolveOwnerName } from '../../ownerName.js';
 import { runAfterResponse } from '../../background.js';
 import { tierAtLeast } from '@wolffm/worker-utils';
 import {
-	ErrorResponseSchema,
 	IdentityErrorResponseSchema,
 	ReassignOwnerInputSchema,
 	ReassignOwnerResponseSchema,
 } from '../../schemas.js';
-import { gateAuthed, maybeUserId, type JobsApp } from './shared.js';
+import {
+	gateAuthed,
+	IDENTITY_ERROR_RESPONSES,
+	identityError,
+	type JobsApp,
+	maybeUserId,
+} from './shared.js';
 import { recordEvent } from '../../opEvents.js';
 
 /**
@@ -68,24 +73,11 @@ export function registerOwnerRoutes(app: JobsApp): void {
 					description: 'Reassigned',
 					content: { 'application/json': { schema: ReassignOwnerResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
+				...IDENTITY_ERROR_RESPONSES,
+				404: identityError('No such application, not yours, or no such name'),
+				409: identityError('That name has never signed in, so it has no userId to own rows'),
 				400: {
 					description: 'The name was empty or otherwise unusable',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				404: {
-					description: 'No such application, not yours, or no such name',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				409: {
-					description: 'That name has never signed in, so it has no userId to own rows',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				503: {
-					description: 'Identity could not be resolved right now — retry',
 					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
 				},
 			},

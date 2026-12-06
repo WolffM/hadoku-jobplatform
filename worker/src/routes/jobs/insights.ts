@@ -18,14 +18,15 @@
  * and counts in JS; the only per-row cost is one skill scan per description.
  */
 import { createRoute } from '@hono/zod-openapi';
-import { IdentityErrorResponseSchema, InsightsResponseSchema } from '../../schemas.js';
+import { InsightsResponseSchema } from '../../schemas.js';
 import { canonicalSkill, extractSkills, parseStringList as parseList } from '../../skills.js';
 import {
 	effectiveUserId,
 	gateAuthed,
+	IDENTITY_ERROR_RESPONSES,
 	isEffectiveUserError,
-	ownerNameQuery,
 	type JobsApp,
+	ownerNameQuery,
 } from './shared.js';
 
 const WEEKS = 12;
@@ -42,25 +43,6 @@ export function weekOf(iso: string): string {
 	return d.toISOString().slice(0, 10);
 }
 
-const ERRORS = {
-	403: {
-		description: 'Forbidden',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-	404: {
-		description: 'No such owner name',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-	409: {
-		description: 'That owner name has never signed in',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-	503: {
-		description: 'Identity could not be resolved right now — retry',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-};
-
 export function registerInsightsRoute(app: JobsApp): void {
 	app.get('/insights', gateAuthed);
 	app.openapi(
@@ -75,7 +57,7 @@ export function registerInsightsRoute(app: JobsApp): void {
 					description: 'Insights',
 					content: { 'application/json': { schema: InsightsResponseSchema } },
 				},
-				...ERRORS,
+				...IDENTITY_ERROR_RESPONSES,
 			},
 		}),
 		async (c) => {

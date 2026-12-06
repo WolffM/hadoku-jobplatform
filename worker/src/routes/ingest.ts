@@ -2,14 +2,15 @@ import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { startTime, endTime } from 'hono/timing';
 import type { AppEnv } from '../types.js';
 import { requireMinTier, type HadokuAuthContext } from '@wolffm/worker-utils';
-import {
-	ErrorResponseSchema,
-	IdentityErrorResponseSchema,
-	IngestPayloadSchema,
-	IngestResponseSchema,
-} from '../schemas.js';
+import { ErrorResponseSchema, IngestPayloadSchema, IngestResponseSchema } from '../schemas.js';
 import { mailboxOwnerRefusal, reconcileMail, reconcileView } from '../reconcileMail.js';
-import { effectiveUserId, isEffectiveUserError, ownerNameQuery } from './jobs/shared.js';
+import {
+	effectiveUserId,
+	IDENTITY_ERROR_RESPONSES,
+	identityError,
+	isEffectiveUserError,
+	ownerNameQuery,
+} from './jobs/shared.js';
 import { isTestBoardPosting } from '../testBoards.js';
 import { recordEvent } from '../opEvents.js';
 import { parseAtsSlug } from '../slugParse.js';
@@ -944,22 +945,9 @@ const reconcileMailRoute = createRoute({
 				},
 			},
 		},
-		403: {
-			description: 'Not the mailbox owner, or naming an owner without service/admin tier',
-			content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-		},
-		404: {
-			description: 'No such owner name',
-			content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-		},
-		409: {
-			description: 'That owner name has never signed in',
-			content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-		},
-		503: {
-			description: 'Identity could not be resolved, or no mailbox owner is configured',
-			content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-		},
+		...IDENTITY_ERROR_RESPONSES,
+		403: identityError('Not the mailbox owner, or naming an owner without service/admin tier'),
+		503: identityError('Identity could not be resolved, or no mailbox owner is configured'),
 		502: {
 			description: 'The mail feed could not be read',
 			content: { 'application/json': { schema: ErrorResponseSchema } },
@@ -1042,22 +1030,9 @@ const reconcileViewRoute = createRoute({
 				},
 			},
 		},
-		403: {
-			description: 'Not the mailbox owner, or naming an owner without service/admin tier',
-			content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-		},
-		404: {
-			description: 'No such owner name',
-			content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-		},
-		409: {
-			description: 'That owner name has never signed in',
-			content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-		},
-		503: {
-			description: 'Identity could not be resolved, or no mailbox owner is configured',
-			content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-		},
+		...IDENTITY_ERROR_RESPONSES,
+		403: identityError('Not the mailbox owner, or naming an owner without service/admin tier'),
+		503: identityError('Identity could not be resolved, or no mailbox owner is configured'),
 	},
 });
 

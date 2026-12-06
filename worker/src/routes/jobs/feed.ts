@@ -5,7 +5,6 @@ import {
 	JOB_STATES,
 	JobsResponseSchema,
 	ErrorResponseSchema,
-	IdentityErrorResponseSchema,
 } from '../../schemas.js';
 import { scoreJob, scoreJobLightAxes } from '../../scoring.js';
 import { loadScorableProfile } from '../../profileScore.js';
@@ -15,11 +14,13 @@ import {
 	asRoleLevel,
 	asRoleTrack,
 	effectiveUserId,
+	IDENTITY_ERROR_RESPONSES,
+	identityError,
 	isEffectiveUserError,
+	type JobsApp,
 	maybeUserId,
 	ownerNameQuery,
 	ZERO_BREAKDOWN,
-	type JobsApp,
 } from './shared.js';
 import { rankIsCurrent, scheduleRankBuild } from '../../rank.js';
 import { placesWithin, resolvePlace } from '../../geo.js';
@@ -344,23 +345,10 @@ export function registerFeedRoute(app: JobsApp): void {
 					description: 'state= requires auth',
 					content: { 'application/json': { schema: ErrorResponseSchema } },
 				},
-				403: {
-					description:
-						'Only admin, or a service caller named in ON_BEHALF_CALLER_USER_IDS, may name an owner',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				404: {
-					description: 'No such owner name',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				409: {
-					description: 'That owner name has never signed in',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				503: {
-					description: 'Identity could not be resolved right now — retry',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
+				...IDENTITY_ERROR_RESPONSES,
+				403: identityError(
+					'Only admin, or a service caller named in ON_BEHALF_CALLER_USER_IDS, may name an owner'
+				),
 			},
 		}),
 		async (c) => {

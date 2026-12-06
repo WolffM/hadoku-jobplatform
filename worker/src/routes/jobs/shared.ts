@@ -7,6 +7,7 @@ import type { AppEnv } from '../../types.js';
 import { NoIdentityError, resolveUserId } from '../../userId.js';
 import { runAfterResponse, type HasExecutionCtx } from '../../background.js';
 import { ALL_LEVELS, type RoleLevel } from '../../roleClassify.js';
+import { IdentityErrorResponseSchema } from '../../schemas.js';
 
 export interface RouteContext {
 	Bindings: AppEnv;
@@ -118,6 +119,27 @@ export interface IdentityRefusal {
 		code?: 'NO_REGISTRY' | 'NAME_NOT_FOUND' | 'NO_USER_ID';
 	};
 }
+
+/** An OpenAPI response entry whose body is an `IdentityRefusal`. */
+export function identityError(description: string) {
+	return {
+		description,
+		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
+	};
+}
+
+/**
+ * The four refusals `effectiveUserId` can answer with, as OpenAPI response
+ * entries. Spread into the `responses` of every route that resolves its caller
+ * through it; a route whose 404 or 409 also means something of its own
+ * overrides that entry after the spread with `identityError(...)`.
+ */
+export const IDENTITY_ERROR_RESPONSES = {
+	403: identityError('Forbidden'),
+	404: identityError('No such owner name'),
+	409: identityError('That owner name has never signed in'),
+	503: identityError('Identity could not be resolved right now — retry'),
+};
 
 /** What `effectiveUserId` decided, or the response the caller should get. */
 export type EffectiveUser =

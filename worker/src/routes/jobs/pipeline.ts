@@ -23,7 +23,6 @@ import type { D1Database } from '@cloudflare/workers-types';
 import {
 	AddJobEventSchema,
 	asJobStateRead,
-	IdentityErrorResponseSchema,
 	JobEventResponseSchema,
 	JobEventsResponseSchema,
 	PipelineResponseSchema,
@@ -35,31 +34,19 @@ import {
 	asApplicationStatus,
 	effectiveUserId,
 	gateAuthed,
+	IDENTITY_ERROR_RESPONSES,
+	identityError,
 	isEffectiveUserError,
-	ownerNameQuery,
 	type JobsApp,
+	ownerNameQuery,
 } from './shared.js';
 
-const IDENTITY_ERRORS = {
-	404: {
-		description: 'No such owner name, or no such job',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-	409: {
-		description: 'That owner name has never signed in, or the posting is not in the pipeline',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-	503: {
-		description: 'Identity could not be resolved right now — retry',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-};
-
-// IdentityErrorResponseSchema, not ErrorResponseSchema: effectiveUserId's own
-// 403 (a caller not allowed to name an owner) carries a `code` as well.
-const FORBIDDEN = {
-	description: 'Forbidden',
-	content: { 'application/json': { schema: IdentityErrorResponseSchema } },
+// The posting half of each 404/409: these routes also answer them for a job
+// that does not exist or is not in the caller's pipeline.
+const PIPELINE_ERRORS = {
+	...IDENTITY_ERROR_RESPONSES,
+	404: identityError('No such owner name, or no such job'),
+	409: identityError('That owner name has never signed in, or the posting is not in the pipeline'),
 };
 
 interface EventRow {
@@ -168,8 +155,7 @@ export function registerPipelineRoutes(app: JobsApp): void {
 					description: 'Pipeline',
 					content: { 'application/json': { schema: PipelineResponseSchema } },
 				},
-				403: FORBIDDEN,
-				...IDENTITY_ERRORS,
+				...PIPELINE_ERRORS,
 			},
 		}),
 		async (c) => {
@@ -271,8 +257,7 @@ export function registerPipelineRoutes(app: JobsApp): void {
 					description: 'Tracking after the change',
 					content: { 'application/json': { schema: TrackingResponseSchema } },
 				},
-				403: FORBIDDEN,
-				...IDENTITY_ERRORS,
+				...PIPELINE_ERRORS,
 			},
 		}),
 		async (c) => {
@@ -333,8 +318,7 @@ export function registerPipelineRoutes(app: JobsApp): void {
 					description: 'Timeline (empty for a posting with none)',
 					content: { 'application/json': { schema: JobEventsResponseSchema } },
 				},
-				403: FORBIDDEN,
-				...IDENTITY_ERRORS,
+				...PIPELINE_ERRORS,
 			},
 		}),
 		async (c) => {
@@ -369,8 +353,7 @@ export function registerPipelineRoutes(app: JobsApp): void {
 					description: 'Logged',
 					content: { 'application/json': { schema: JobEventResponseSchema } },
 				},
-				403: FORBIDDEN,
-				...IDENTITY_ERRORS,
+				...PIPELINE_ERRORS,
 			},
 		}),
 		async (c) => {
@@ -431,8 +414,7 @@ export function registerPipelineRoutes(app: JobsApp): void {
 						},
 					},
 				},
-				403: FORBIDDEN,
-				...IDENTITY_ERRORS,
+				...PIPELINE_ERRORS,
 			},
 		}),
 		async (c) => {

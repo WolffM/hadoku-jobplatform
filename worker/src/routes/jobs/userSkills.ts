@@ -15,7 +15,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
 	ErrorResponseSchema,
-	IdentityErrorResponseSchema,
 	JobMatchResponseSchema,
 	SkillResponseSchema,
 	SkillsResponseSchema,
@@ -25,28 +24,17 @@ import { canonicalSkill, extractSkills, parseStringList } from '../../skills.js'
 import {
 	effectiveUserId,
 	gateAuthed,
+	IDENTITY_ERROR_RESPONSES,
+	identityError,
 	isEffectiveUserError,
-	ownerNameQuery,
 	type JobsApp,
+	ownerNameQuery,
 } from './shared.js';
 
 const ERRORS = {
-	403: {
-		description: 'Forbidden',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-	404: {
-		description: 'Not found, or no such owner name',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-	409: {
-		description: 'Already in the list, or that owner name has never signed in',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-	503: {
-		description: 'Identity could not be resolved right now — retry',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
+	...IDENTITY_ERROR_RESPONSES,
+	404: identityError('Not found, or no such owner name'),
+	409: identityError('Already in the list, or that owner name has never signed in'),
 };
 
 const SKILL_COLS = 'id, name, category, proficiency, created_at';

@@ -10,15 +10,16 @@ import {
 	ApplicationStatusSchema,
 	ApplyRequestSchema,
 	ErrorResponseSchema,
-	IdentityErrorResponseSchema,
 	SetApplicationStatusSchema,
 } from '../../schemas.js';
 import {
 	effectiveUserId,
 	gateAuthed,
+	IDENTITY_ERROR_RESPONSES,
+	identityError,
 	isEffectiveUserError,
-	maybeUserId,
 	type JobsApp,
+	maybeUserId,
 	ownerNameQuery,
 } from './shared.js';
 import { questionKey } from '../../questionKey.js';
@@ -206,26 +207,14 @@ export function registerApplicationRoutes(app: JobsApp): void {
 					description: 'Application queued',
 					content: { 'application/json': { schema: ApplicationResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
-				404: {
-					description: 'Job not found',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
+				...IDENTITY_ERROR_RESPONSES,
+				404: identityError('Job not found, or no such owner name'),
+				409: identityError(
+					'The posting looks taken down (retry with force), the row is approved (retry with force) or already submitted, or the owner name has never signed in'
+				),
 				422: {
 					description: 'The posting was typed in by hand with no link',
 					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
-				409: {
-					description:
-						'The posting looks taken down (retry with force), the row is approved (retry with force) or already submitted, or the owner name has never signed in',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				503: {
-					description: 'Identity could not be resolved right now — retry',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
 				},
 			},
 		}),
@@ -403,22 +392,7 @@ export function registerApplicationRoutes(app: JobsApp): void {
 					description: 'Applications, newest first',
 					content: { 'application/json': { schema: ApplicationsResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
-				404: {
-					description: 'No such owner name',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				409: {
-					description: 'That owner name has never signed in',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				503: {
-					description: 'Identity could not be resolved right now — retry',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
+				...IDENTITY_ERROR_RESPONSES,
 			},
 		}),
 		async (c) => {
@@ -509,22 +483,8 @@ export function registerApplicationRoutes(app: JobsApp): void {
 					description: 'Status recorded',
 					content: { 'application/json': { schema: ApplicationResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
-				404: {
-					description: 'Application not found, or no such owner name',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				409: {
-					description: 'That owner name has never signed in',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				503: {
-					description: 'Identity could not be resolved right now — retry',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
+				...IDENTITY_ERROR_RESPONSES,
+				404: identityError('Application not found, or no such owner name'),
 			},
 		}),
 		async (c) => {

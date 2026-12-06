@@ -14,35 +14,16 @@ import {
 	BlockCompanySchema,
 	BlockedCompaniesResponseSchema,
 	BlockedCompanyResponseSchema,
-	IdentityErrorResponseSchema,
 	UnblockCompanyResponseSchema,
 } from '../../schemas.js';
 import {
 	effectiveUserId,
 	gateAuthed,
+	IDENTITY_ERROR_RESPONSES,
 	isEffectiveUserError,
-	ownerNameQuery,
 	type JobsApp,
+	ownerNameQuery,
 } from './shared.js';
-
-const ERRORS = {
-	403: {
-		description: 'Forbidden',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-	404: {
-		description: 'No such owner name',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-	409: {
-		description: 'That owner name has never signed in',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-	503: {
-		description: 'Identity could not be resolved right now — retry',
-		content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-	},
-};
 
 interface BlockedRow {
 	company: string;
@@ -67,7 +48,7 @@ export function registerBlockedRoutes(app: JobsApp): void {
 					description: 'Blocked companies, newest first',
 					content: { 'application/json': { schema: BlockedCompaniesResponseSchema } },
 				},
-				...ERRORS,
+				...IDENTITY_ERROR_RESPONSES,
 			},
 		}),
 		async (c) => {
@@ -98,7 +79,7 @@ export function registerBlockedRoutes(app: JobsApp): void {
 					description: 'Blocked (or already was — the first spelling is kept)',
 					content: { 'application/json': { schema: BlockedCompanyResponseSchema } },
 				},
-				...ERRORS,
+				...IDENTITY_ERROR_RESPONSES,
 			},
 		}),
 		async (c) => {
@@ -147,7 +128,7 @@ export function registerBlockedRoutes(app: JobsApp): void {
 					description: 'Unblocked (or was not blocked)',
 					content: { 'application/json': { schema: UnblockCompanyResponseSchema } },
 				},
-				...ERRORS,
+				...IDENTITY_ERROR_RESPONSES,
 			},
 		}),
 		async (c) => {

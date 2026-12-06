@@ -4,7 +4,6 @@ import {
 	AnswerResponseSchema,
 	AnswersResponseSchema,
 	ErrorResponseSchema,
-	IdentityErrorResponseSchema,
 	SetAnswerSchema,
 	UnansweredResponseSchema,
 } from '../../schemas.js';
@@ -14,6 +13,7 @@ import { questionKey, questionNegated, questionTerms } from '../../questionKey.j
 import {
 	effectiveUserId,
 	gateAuthed,
+	IDENTITY_ERROR_RESPONSES,
 	isEffectiveUserError,
 	type JobsApp,
 	ownerNameQuery,
@@ -178,6 +178,18 @@ function findSimilar(
 }
 
 /** Every question this user has been unable to answer, with what it blocked. */
+/** The caller's standing answers, most recently updated first. */
+async function listAnswers(db: D1Database, userId: string): Promise<AnswerRow[]> {
+	const rows = await db
+		.prepare(
+			`SELECT question_key, question, answer, updated_at
+			 FROM application_answers WHERE user_id = ? ORDER BY updated_at DESC`
+		)
+		.bind(userId)
+		.all<AnswerRow>();
+	return rows.results;
+}
+
 async function unansweredQuestions(db: D1Database, userId: string) {
 	const rows = await db
 		.prepare(
@@ -436,36 +448,15 @@ export function registerAnswerRoutes(app: JobsApp): void {
 					description: 'Answers, most recently updated first',
 					content: { 'application/json': { schema: AnswersResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
-				404: {
-					description: 'No such owner name',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				409: {
-					description: 'That owner name has never signed in',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				503: {
-					description: 'Identity could not be resolved right now — retry',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
+				...IDENTITY_ERROR_RESPONSES,
 			},
 		}),
 		async (c) => {
 			const { ownerName } = c.req.valid('query');
 			const who = await effectiveUserId(c, ownerName);
 			if (isEffectiveUserError(who)) return c.json(who.error.body, who.error.status);
-			const userId = who.userId;
-			const rows = await c.env.JOB_PLATFORM_DB.prepare(
-				`SELECT question_key, question, answer, updated_at
-				 FROM application_answers WHERE user_id = ? ORDER BY updated_at DESC`
-			)
-				.bind(userId)
-				.all<AnswerRow>();
-			return c.json({ success: true as const, data: { answers: rows.results } }, 200);
+			const answers = await listAnswers(c.env.JOB_PLATFORM_DB, who.userId);
+			return c.json({ success: true as const, data: { answers } }, 200);
 		}
 	);
 
@@ -488,22 +479,7 @@ export function registerAnswerRoutes(app: JobsApp): void {
 					description: 'Empty question',
 					content: { 'application/json': { schema: ErrorResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
-				404: {
-					description: 'No such owner name',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				409: {
-					description: 'That owner name has never signed in',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				503: {
-					description: 'Identity could not be resolved right now — retry',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
+				...IDENTITY_ERROR_RESPONSES,
 			},
 		}),
 		async (c) => {
@@ -572,22 +548,7 @@ export function registerAnswerRoutes(app: JobsApp): void {
 					description: 'Deleted (or was already absent)',
 					content: { 'application/json': { schema: AnswersResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
-				404: {
-					description: 'No such owner name',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				409: {
-					description: 'That owner name has never signed in',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				503: {
-					description: 'Identity could not be resolved right now — retry',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
+				...IDENTITY_ERROR_RESPONSES,
 			},
 		}),
 		async (c) => {
@@ -601,14 +562,8 @@ export function registerAnswerRoutes(app: JobsApp): void {
 				.prepare('DELETE FROM application_answers WHERE user_id = ? AND question_key = ?')
 				.bind(userId, key)
 				.run();
-			const rows = await db
-				.prepare(
-					`SELECT question_key, question, answer, updated_at
-					 FROM application_answers WHERE user_id = ? ORDER BY updated_at DESC`
-				)
-				.bind(userId)
-				.all<AnswerRow>();
-			return c.json({ success: true as const, data: { answers: rows.results } }, 200);
+			const answers = await listAnswers(db, userId);
+			return c.json({ success: true as const, data: { answers } }, 200);
 		}
 	);
 
@@ -626,22 +581,7 @@ export function registerAnswerRoutes(app: JobsApp): void {
 					description: 'The queue',
 					content: { 'application/json': { schema: UnansweredResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
-				404: {
-					description: 'No such owner name',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				409: {
-					description: 'That owner name has never signed in',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
-				503: {
-					description: 'Identity could not be resolved right now — retry',
-					content: { 'application/json': { schema: IdentityErrorResponseSchema } },
-				},
+				...IDENTITY_ERROR_RESPONSES,
 			},
 		}),
 		async (c) => {
