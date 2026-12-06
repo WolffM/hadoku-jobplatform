@@ -42,7 +42,7 @@ function evictIfFull(): void {
 }
 
 /** Below this age a cached value is served without a background refresh. */
-export const FRESH_MS = 30_000
+const FRESH_MS = 30_000
 
 export interface FetchOptions<T> {
   /**

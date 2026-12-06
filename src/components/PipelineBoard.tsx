@@ -18,7 +18,7 @@ interface Props {
  * not one: GET /pipeline leaves it out, and a dismissed posting is the feed's
  * business (its state filter still finds them).
  */
-export const PIPELINE_COLUMNS: { state: JobStateWrite; label: string }[] = [
+const PIPELINE_COLUMNS: { state: JobStateWrite; label: string }[] = [
   { state: 'interested', label: 'Interested' },
   { state: 'saved', label: 'Saved' },
   { state: 'applied', label: 'Applied' },
