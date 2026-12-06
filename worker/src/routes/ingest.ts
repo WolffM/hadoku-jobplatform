@@ -28,12 +28,17 @@ interface RouteContext {
 
 const app = new OpenAPIHono<RouteContext>();
 
-// All three gate at friend and up. Tiers rank (public < friend < service <
-// admin), so naming the LOWEST legitimate caller admits every tier above it:
-// /ingest is the scraper webhook target (hadoku-scrape POSTs batches with its
-// HADOKU_SERVICE_KEY — service tier, which outranks friend); /backfill-slugs is
-// an operator tool; /directives is pulled by the scraper each run and read by
-// operators for debugging. None of them needs to enumerate tiers.
+// The /ingest routes gate at friend and up. Tiers rank (public < friend <
+// service < admin), so naming the LOWEST legitimate caller admits every tier
+// above it: /ingest is the scraper webhook target (hadoku-scrape POSTs batches
+// with its HADOKU_SERVICE_KEY, service tier, which outranks friend);
+// /backfill-slugs is an operator tool.
+//
+// /directives gates at service. It is pulled by the scraper each run (the same
+// service-tier HADOKU_SERVICE_KEY) and read by operators (admin) for
+// debugging. It carries every profile's companies and keywords, and with #42
+// each profile's city and radius too. A friend-tier key has no reason
+// to read other users' search settings, so friend is refused here.
 
 // ── 2-month cull (owner directive 2026-08-19) ────────────────────────────────
 // A listing older than CULL_DAYS by its freshest signal — posted date, first
@@ -105,7 +110,7 @@ app.use('/ingest/backfill-salary', requireMinTier('friend'));
 app.use('/ingest/cull', requireMinTier('friend'));
 app.use('/ingest/rebuild-rank', requireMinTier('friend'));
 app.use('/ingest/reconcile-mail', requireMinTier('friend'));
-app.use('/directives', requireMinTier('friend'));
+app.use('/directives', requireMinTier('service'));
 
 const ingestRoute = createRoute({
 	method: 'post',
