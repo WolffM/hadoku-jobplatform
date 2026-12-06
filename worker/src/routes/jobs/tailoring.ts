@@ -70,7 +70,7 @@ async function missingContent(res: Response): Promise<MissingContent | null> {
 }
 
 /** What the UI shows when there is nothing of the person's own to build from. */
-export const MISSING_CONTENT_MESSAGE: Record<MissingContent, string> = {
+const MISSING_CONTENT_MESSAGE: Record<MissingContent, string> = {
 	NO_RESUME_BLOCKS:
 		'Your résumé is not set up yet. Paste it into the Résumé box on the Profile page ' +
 		'(or fill in your work history there), then try again. Tailored résumés and cover ' +

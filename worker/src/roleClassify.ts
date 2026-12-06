@@ -19,13 +19,13 @@
  * score identically.
  */
 
-export type RoleTrack = 'ic' | 'manager' | 'unknown';
+type RoleTrack = 'ic' | 'manager' | 'unknown';
 
 export const IC_LEVELS = ['junior', 'mid', 'senior', 'staff', 'principal', 'fellow'] as const;
 export const MANAGER_LEVELS = ['manager', 'senior_manager', 'director', 'vp', 'cxo'] as const;
 
-export type IcLevel = (typeof IC_LEVELS)[number];
-export type ManagerLevel = (typeof MANAGER_LEVELS)[number];
+type IcLevel = (typeof IC_LEVELS)[number];
+type ManagerLevel = (typeof MANAGER_LEVELS)[number];
 export type RoleLevel = IcLevel | ManagerLevel;
 
 export const ALL_LEVELS: readonly RoleLevel[] = [...IC_LEVELS, ...MANAGER_LEVELS];

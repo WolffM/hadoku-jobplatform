@@ -541,7 +541,7 @@ export function geoKeys(location: string): string {
 
 const EARTH_RADIUS_MILES = 3958.8;
 
-export function milesBetween(a: Place, b: Place): number {
+function milesBetween(a: Place, b: Place): number {
 	const rad = (d: number) => (d * Math.PI) / 180;
 	const dLat = rad(b.lat - a.lat);
 	const dLng = rad(b.lng - a.lng);

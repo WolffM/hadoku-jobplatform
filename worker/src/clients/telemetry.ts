@@ -13,7 +13,7 @@
 import { MONITORING_BASE } from '@wolffm/worker-utils/edge-routes';
 import type { AppEnv } from '../types.js';
 
-export const TELEMETRY_SERVICE = 'jobplatform';
+const TELEMETRY_SERVICE = 'jobplatform';
 
 export interface ServiceEvent {
 	level: 'info' | 'warn' | 'error';

@@ -101,7 +101,7 @@ export const ERASED_TABLES: readonly { table: string; sql: string }[] = [
  * Delete every row that is this person's own, in one transaction (D1 runs a
  * batch atomically), and count what each table lost.
  */
-export async function eraseUser(db: D1Database, userId: string): Promise<Record<string, number>> {
+async function eraseUser(db: D1Database, userId: string): Promise<Record<string, number>> {
 	const results = await db.batch(ERASED_TABLES.map(({ sql }) => db.prepare(sql).bind(userId)));
 	const erased: Record<string, number> = {};
 	ERASED_TABLES.forEach(({ table }, i) => {

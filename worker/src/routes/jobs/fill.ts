@@ -48,7 +48,7 @@ function validProfile(p: unknown): p is Record<string, unknown> {
  * strings, each capped so one field cannot fill the row. JobPulse's profile
  * carried these; master_resume_text is the whole résumé as plain text.
  */
-export const PROFILE_TEXT_LIMITS: Readonly<Record<string, number>> = {
+const PROFILE_TEXT_LIMITS: Readonly<Record<string, number>> = {
 	work_authorization: 200,
 	desired_salary: 100,
 	notice_period: 100,

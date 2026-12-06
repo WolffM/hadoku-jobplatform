@@ -22,7 +22,7 @@
  */
 import type { D1Database } from '@cloudflare/workers-types';
 
-export const DELISTED_LAG_MS = 12 * 60 * 60 * 1000;
+const DELISTED_LAG_MS = 12 * 60 * 60 * 1000;
 
 export interface BoardPosting {
 	ats: string | null;

@@ -31,8 +31,6 @@ export interface CommonQuestion {
 	seenOn: number;
 }
 
-export const SAMPLE_SIZE = 26;
-
 export const COMMON_QUESTIONS: CommonQuestion[] = [
 	{ question: 'Veteran Status', seenOn: 15 },
 	{ question: 'Disability Status', seenOn: 13 },

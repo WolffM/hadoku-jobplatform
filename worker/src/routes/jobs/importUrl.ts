@@ -122,7 +122,7 @@ const escapeHtml = (text: string) =>
  * <br> for a single newline. Always wrapped in <p>, so the drawer reads it as
  * HTML rather than collapsing an entity-escaped plain string.
  */
-export function manualDescriptionHtml(text: string): string {
+function manualDescriptionHtml(text: string): string {
 	if (!text) return '';
 	return text
 		.split(/\n\s*\n/)
