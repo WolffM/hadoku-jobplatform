@@ -36,10 +36,14 @@
     // Dev harness only. Production never accepts URL keys: mf-loader passes
     // userType from /session/whoami and the hadoku_session cookie does the rest.
     //
-    // Here in dev, ?apiKey=… is exchanged for that same cookie by calling
-    // /session/create (proxied via vite to hadoku.me, which rewrites the
-    // cookie onto localhost). Every later request authenticates by cookie —
-    // same code path as production.
+    // Here in dev, ?apiKey=… is exchanged for that same cookie by the edge's
+    // own sign-in client (/auth/sign-in.js, proxied via vite to hadoku.me,
+    // which rewrites the cookie onto localhost). It is the client the real
+    // sign-in page runs, so this sign-in carries the device fingerprint and
+    // funnel token every browser sign-in does; a bare POST /session/create
+    // from here paged the auth channel as an unfingerprinted, off-funnel
+    // sign-in. Every later request authenticates by cookie — same code path
+    // as production.
     const params = new URLSearchParams(window.location.search)
     const theme = params.get('theme') || undefined
     const apiKey = params.get('apiKey') || undefined
@@ -47,19 +51,14 @@
     let userType = 'public'
     if (apiKey) {
       try {
-        const resp = await fetch('/session/create', {
-          method: 'POST',
-          headers: { 'X-User-Key': apiKey }
-        })
-        if (resp.ok) {
-          const data = await resp.json()
-          userType = data.userType
-          console.log('[dev-auth] /session/create ok', { userType })
-        } else {
-          console.warn('[dev-auth] /session/create failed', { status: resp.status })
-        }
+        // A URL the proxy serves at runtime, not a module vite can resolve.
+        const signInModule = '/auth/sign-in.js'
+        const { signIn } = await import(/* @vite-ignore */ signInModule)
+        const data = await signIn(apiKey)
+        userType = data.userType
+        console.log('[dev-auth] sign-in ok', { userType })
       } catch (err) {
-        console.error('[dev-auth] /session/create threw', err)
+        console.error('[dev-auth] sign-in failed', err)
       }
     }
 

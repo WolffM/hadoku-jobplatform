@@ -31,9 +31,9 @@ its own. The signed-in end-to-end suite does (a `jobplatform-service-key`
 grant, because it signs in as the shared e2e account); getting one is documented
 in this repo's own README. To act as an authenticated user in dev, pass
 `?apiKey=<your hadoku.me key>` once — the harness in
-`index.html` exchanges it for a session id through the same code path
-production uses. The parameter is dev-only and never accepted in
-production.
+`index.html` signs in with it through hadoku.me's own sign-in client, so it
+is the same sign-in a browser makes there, and a session cookie does the
+rest. The parameter is dev-only and never accepted in production.
 
 Logging goes through the logger from `@wolffm/task-ui-components`, not
 `console.log`:

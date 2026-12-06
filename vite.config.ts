@@ -3,6 +3,7 @@ import { defineConfig, type ProxyOptions } from 'vite'
 type ProxyServer = Parameters<NonNullable<ProxyOptions['configure']>>[0]
 import react from '@vitejs/plugin-react'
 import { labelFor } from '@wolffm/catalogue'
+import { installHeaders } from './scripts/install-id.mjs'
 
 // THE APP'S ID — the one identifier this repo states about itself. The display
 // NAME is looked up from it, so the two can never disagree. Must match the `id`
@@ -22,6 +23,15 @@ const APP_NAME = labelFor(APP_ID) ?? APP_ID
  * first is host-only too it deletes the session it follows, so it is dropped.
  */
 function onLocalhost(proxy: ProxyServer) {
+  // The dev server is the machine a key is used from, so it says so: a request
+  // it forwards with a key carries this machine's installation id, the way
+  // every keyed script here does (scripts/install-id.mjs). Without it the edge
+  // judges the key by network and pages the auth channel on every network it
+  // has not seen for that identity (edge-router key-use.ts).
+  proxy.on('proxyReq', (proxyReq, req) => {
+    if (!req.headers['x-user-key']) return
+    for (const [name, value] of Object.entries(installHeaders())) proxyReq.setHeader(name, value)
+  })
   proxy.on('proxyRes', res => {
     const cookies = res.headers['set-cookie']
     if (!cookies) return
@@ -52,6 +62,9 @@ export default defineConfig({
     //   /jobplatform/api  — worker calls (jobs, profiles, companies, ingest)
     //   /session          — auth handshake; index.html exchanges ?apiKey= for
     //                       the hadoku_session cookie via /session/create
+    //   /auth/sign-in.js,  — the edge's own sign-in client and the funnel token
+    //   /auth/funnel-token   it posts, so that exchange is a real sign-in
+    //                       (device fingerprint + funnel token), not a script's
     // Requests authenticate by the hadoku_session cookie, as in production —
     // see onLocalhost below for what it takes to land that cookie here.
     proxy: {
@@ -66,6 +79,16 @@ export default defineConfig({
         changeOrigin: true,
         secure: true,
         configure: onLocalhost
+      },
+      '/auth/sign-in.js': {
+        target: 'https://hadoku.me',
+        changeOrigin: true,
+        secure: true
+      },
+      '/auth/funnel-token': {
+        target: 'https://hadoku.me',
+        changeOrigin: true,
+        secure: true
       }
     }
   },

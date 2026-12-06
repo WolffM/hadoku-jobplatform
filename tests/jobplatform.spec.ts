@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import { test as base, expect } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 
 /**
  * Real E2E against `pnpm dev` (which proxies to hadoku.me). No mocks.
@@ -27,6 +27,26 @@ if (!FRIEND_KEY) {
     '[e2e] FRIEND_KEY unset — skipping authed suite. Run `pnpm test:e2e` for full coverage.'
   )
 }
+
+/**
+ * `keyed`: an API context that sends the e2e key as `X-User-Key` on every
+ * request, for the calls a test makes from Node rather than the page. Never a
+ * sign-in: a session is a browser's, made through the edge's sign-in client
+ * (index.html), and a `POST /session/create` from Node is one with no device
+ * fingerprint and no funnel token, which pages the auth channel. A keyed
+ * request is what a script is, and the dev proxy sends this machine's
+ * installation id beside the key (vite.config.ts), so the edge knows it.
+ * Only for localhost: a third-party call (Greenhouse) takes `request`.
+ */
+const test = base.extend<{ keyed: APIRequestContext }>({
+  keyed: async ({ playwright }, use) => {
+    const ctx = await playwright.request.newContext({
+      extraHTTPHeaders: { 'X-User-Key': FRIEND_KEY }
+    })
+    await use(ctx)
+    await ctx.dispose()
+  }
+})
 
 const authedDescribe = FRIEND_KEY ? test.describe : test.describe.skip
 
@@ -314,22 +334,13 @@ test.describe('filters', () => {
 
 authedDescribe('triage state (V2)', () => {
   // The dev harness exchanges ?apiKey= for the hadoku_session cookie on every
-  // page load, and the edge resolves that cookie → friend key → user_id. Same
-  // user_id each run, so cleanup is reliable.
+  // page load, and the edge resolves that cookie → friend key → user_id; the
+  // `keyed` context resolves the same key to the same user_id. Same user_id
+  // each run, so cleanup is reliable.
   async function clearState(request: import('@playwright/test').APIRequestContext, jobId: string) {
     await request.delete(
       `http://localhost:5173/jobplatform/api/jobs/${encodeURIComponent(jobId)}/state`
     )
-  }
-
-  // Signs the API context in the way a browser is: the Set-Cookie from
-  // /session/create lands in the context's cookie jar and rides every later
-  // request. No session id is read or sent.
-  async function signIn(request: import('@playwright/test').APIRequestContext): Promise<void> {
-    const r = await request.post('http://localhost:5173/session/create', {
-      headers: { 'X-User-Key': FRIEND_KEY }
-    })
-    expect(r.ok()).toBe(true)
   }
 
   // ProfileSidebar auto-selects profiles[0] as soon as the list loads, so the
@@ -340,9 +351,7 @@ authedDescribe('triage state (V2)', () => {
   async function firstProfileId(
     request: import('@playwright/test').APIRequestContext
   ): Promise<string> {
-    const r = await request.get('http://localhost:5173/jobplatform/api/profiles', {
-      headers: { 'X-User-Key': FRIEND_KEY }
-    })
+    const r = await request.get('http://localhost:5173/jobplatform/api/profiles')
     const body = (await r.json()) as { data: { profiles: Array<{ id: string }> } }
     expect(body.data.profiles.length, 'need at least one profile').toBeGreaterThan(0)
     return body.data.profiles[0].id
@@ -374,14 +383,13 @@ authedDescribe('triage state (V2)', () => {
 
   test('clicking a state action persists + drawer + card reflect it; cleanup', async ({
     page,
-    request
+    keyed
   }) => {
-    await signIn(request)
-    const profileId = await firstProfileId(request)
+    const profileId = await firstProfileId(keyed)
 
     // Pick a job that doesn't currently have state — first card on page 1 of
     // the profile-scoped feed, which is what the browser will render.
-    const list = await request.get(
+    const list = await keyed.get(
       `http://localhost:5173/jobplatform/api/jobs?limit=10&profile_id=${encodeURIComponent(profileId)}`
     )
     const jobs = ((await list.json()) as { data: { jobs: Array<{ id: string; state: string }> } })
@@ -390,7 +398,7 @@ authedDescribe('triage state (V2)', () => {
     expect(target).toBeDefined()
 
     // Make sure starting state is clean
-    await clearState(request, target.id)
+    await clearState(keyed, target.id)
 
     try {
       // Pin the profile explicitly rather than leaning on the sidebar's
@@ -444,7 +452,7 @@ authedDescribe('triage state (V2)', () => {
       await expect(interestedBadges.first()).toBeVisible({ timeout: 10_000 })
     } finally {
       // Always clear state to keep prod tidy
-      await clearState(request, target.id)
+      await clearState(keyed, target.id)
     }
   })
 
@@ -506,15 +514,14 @@ authedDescribe('triage state (V2)', () => {
     expect(putResp.status()).toBe(403)
   })
 
-  test('hide_dismissed=true excludes dismissed jobs from the list', async ({ request }) => {
-    await signIn(request)
-    const list = await request.get('http://localhost:5173/jobplatform/api/jobs?limit=5')
+  test('hide_dismissed=true excludes dismissed jobs from the list', async ({ keyed }) => {
+    const list = await keyed.get('http://localhost:5173/jobplatform/api/jobs?limit=5')
     const jobs = ((await list.json()) as { data: { jobs: Array<{ id: string }> } }).data.jobs
     const target = jobs[0]
 
     try {
       // Mark dismissed via API
-      const putResp = await request.put(
+      const putResp = await keyed.put(
         `http://localhost:5173/jobplatform/api/jobs/${encodeURIComponent(target.id)}/state`,
         {
           data: { state: 'dismissed' },
@@ -524,7 +531,7 @@ authedDescribe('triage state (V2)', () => {
       expect(putResp.ok()).toBe(true)
 
       // Default hide_dismissed=true: target shouldn't appear.
-      const hidden = await request.get(
+      const hidden = await keyed.get(
         'http://localhost:5173/jobplatform/api/jobs?hide_dismissed=true&limit=100'
       )
       const hiddenIds = (
@@ -533,7 +540,7 @@ authedDescribe('triage state (V2)', () => {
       expect(hiddenIds).not.toContain(target.id)
 
       // Without hide_dismissed: target should appear (it's still on page 1).
-      const visible = await request.get(
+      const visible = await keyed.get(
         'http://localhost:5173/jobplatform/api/jobs?state=dismissed&limit=100'
       )
       const dismissedIds = (
@@ -541,7 +548,7 @@ authedDescribe('triage state (V2)', () => {
       ).data.jobs.map(j => j.id)
       expect(dismissedIds).toContain(target.id)
     } finally {
-      await clearState(request, target.id)
+      await clearState(keyed, target.id)
     }
   })
 
@@ -553,10 +560,9 @@ authedDescribe('triage state (V2)', () => {
    */
   test('pipeline board: move a card, track it, log to its timeline; cleanup', async ({
     page,
-    request
+    keyed
   }) => {
-    await signIn(request)
-    const list = await request.get('http://localhost:5173/jobplatform/api/jobs?limit=25')
+    const list = await keyed.get('http://localhost:5173/jobplatform/api/jobs?limit=25')
     const jobs = ((await list.json()) as { data: { jobs: Array<{ id: string; state: string }> } })
       .data.jobs
     const target = jobs.find(j => j.state === 'new')
@@ -565,7 +571,7 @@ authedDescribe('triage state (V2)', () => {
     const api = `http://localhost:5173/jobplatform/api/jobs/${encodeURIComponent(target.id)}`
 
     try {
-      const put = await request.put(`${api}/state`, {
+      const put = await keyed.put(`${api}/state`, {
         data: { state: 'applied' },
         headers: { 'Content-Type': 'application/json' }
       })
@@ -614,7 +620,7 @@ authedDescribe('triage state (V2)', () => {
       await expect(page).toHaveURL(/#\/pipeline$/)
       await expect(card.getByTestId('pipe-follow-up')).toContainText('was')
     } finally {
-      await clearState(request, target.id)
+      await clearState(keyed, target.id)
     }
   })
 
@@ -651,14 +657,13 @@ authedDescribe('triage state (V2)', () => {
 
   test('hide a company from the drawer, then show it again from Profile', async ({
     page,
-    request
+    keyed
   }) => {
-    await signIn(request)
-    const list = await request.get('http://localhost:5173/jobplatform/api/jobs?limit=5')
+    const list = await keyed.get('http://localhost:5173/jobplatform/api/jobs?limit=5')
     const target = ((await list.json()) as { data: { jobs: { id: string; company: string }[] } })
       .data.jobs[0]
     const unblock = () =>
-      request.delete(
+      keyed.delete(
         `http://localhost:5173/jobplatform/api/blocked-companies?company=${encodeURIComponent(target.company)}`
       )
     try {
@@ -671,7 +676,7 @@ authedDescribe('triage state (V2)', () => {
       expect((await blocked).ok()).toBe(true)
       await expect(drawer.getByTestId('company-blocked')).toBeVisible()
 
-      const feed = await request.get('http://localhost:5173/jobplatform/api/jobs?limit=100')
+      const feed = await keyed.get('http://localhost:5173/jobplatform/api/jobs?limit=100')
       const companies = (
         (await feed.json()) as { data: { jobs: { company: string }[] } }
       ).data.jobs.map(j => j.company.trim().toLowerCase())
@@ -697,7 +702,7 @@ authedDescribe('triage state (V2)', () => {
    * The applicant profile has no DELETE, so this saves the same fixture every
    * run — the e2e account always ends holding exactly this document.
    */
-  test('profile saves, and the drawer palette copies from it', async ({ page, request }) => {
+  test('profile saves, and the drawer palette copies from it', async ({ page, keyed }) => {
     await gotoAuthed(page, '/profile')
     const form = page.getByTestId('applicant-profile-form')
     await expect(form).toBeVisible({ timeout: 10_000 })
@@ -711,13 +716,12 @@ authedDescribe('triage state (V2)', () => {
     expect((await saved).ok()).toBe(true)
     await expect(form).toContainText('Saved ✓')
 
-    await signIn(request)
-    const read = await request.get('http://localhost:5173/jobplatform/api/applicant-profile')
+    const read = await keyed.get('http://localhost:5173/jobplatform/api/applicant-profile')
     const profile = ((await read.json()) as { data: { profile: Record<string, unknown> } }).data
       .profile
     expect(profile.headline).toBe('Fixture profile for the jobplatform e2e suite')
 
-    const list = await request.get('http://localhost:5173/jobplatform/api/jobs?limit=1')
+    const list = await keyed.get('http://localhost:5173/jobplatform/api/jobs?limit=1')
     const job = ((await list.json()) as { data: { jobs: { id: string }[] } }).data.jobs[0]
     await page.goto(`/#/jobs/${job.id}`)
     const palette = page.getByRole('dialog').getByTestId('clipboard-palette')
@@ -732,13 +736,12 @@ authedDescribe('triage state (V2)', () => {
    * nightly id and in the pipeline. The posting stays in the corpus (it is a
    * real, listed job); the e2e account's state for it is cleared.
    */
-  test('import a posting by URL from the Pipeline tab', async ({ page, request }) => {
+  test('import a posting by URL from the Pipeline tab', async ({ page, request, keyed }) => {
     test.setTimeout(90_000)
     const board = await request.get('https://boards-api.greenhouse.io/v1/boards/anthropic/jobs')
     const first = ((await board.json()) as { jobs: { id: number; absolute_url: string }[] }).jobs[0]
     const jobId = `greenhouse_${first.id}`
-    await signIn(request)
-    await clearState(request, jobId)
+    await clearState(keyed, jobId)
     try {
       await gotoAuthed(page, '/pipeline')
       const box = page.getByTestId('import-posting')
@@ -767,7 +770,7 @@ authedDescribe('triage state (V2)', () => {
       await box.getByRole('button', { name: 'Add' }).click()
       await expect(box.locator('.jp-error')).toContainText("employer's own site")
     } finally {
-      await clearState(request, jobId)
+      await clearState(keyed, jobId)
     }
   })
 
