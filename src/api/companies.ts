@@ -6,8 +6,7 @@
 
 import { authHeaders, type Auth } from './auth'
 import { trackedFetch } from '../telemetry'
-
-const BASE_URL = '/jobplatform/api'
+import { BASE_URL } from './jobs'
 
 interface Wrapped<T> {
   success: boolean

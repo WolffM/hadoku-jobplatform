@@ -4,10 +4,8 @@
  * data }` on success, a JobsApiError carrying the server's message otherwise.
  */
 import { authHeaders, type Auth } from './auth'
-import { JobsApiError } from './jobs'
+import { BASE_URL, JobsApiError } from './jobs'
 import { trackedFetch } from '../telemetry'
-
-export const BASE_URL = '/jobplatform/api'
 
 interface Wrapped<T> {
   success: boolean

@@ -3,7 +3,8 @@ import type { ProfileTrack, RoleLevel } from './profiles'
 import type { Tracking } from './pipeline'
 import { trackedFetch } from '../telemetry'
 
-const BASE_URL = '/jobplatform/api'
+/** Where the worker is mounted: every API module builds its URLs from this. */
+export const BASE_URL = '/jobplatform/api'
 
 export interface ScoreBreakdown {
   relevance: number

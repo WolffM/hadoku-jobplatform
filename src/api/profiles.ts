@@ -1,6 +1,5 @@
 import { trackedFetch } from '../telemetry'
-
-const BASE_URL = '/jobplatform/api'
+import { BASE_URL } from './jobs'
 
 export type RemotePref = 'remote' | 'hybrid' | 'onsite' | 'any'
 
@@ -18,8 +17,8 @@ export type ProfileTrack = 'ic' | 'manager' | 'either'
 export const IC_LEVELS = ['junior', 'mid', 'senior', 'staff', 'principal', 'fellow'] as const
 export const MANAGER_LEVELS = ['manager', 'senior_manager', 'director', 'vp', 'cxo'] as const
 
-export type IcLevel = (typeof IC_LEVELS)[number]
-export type ManagerLevel = (typeof MANAGER_LEVELS)[number]
+type IcLevel = (typeof IC_LEVELS)[number]
+type ManagerLevel = (typeof MANAGER_LEVELS)[number]
 export type RoleLevel = IcLevel | ManagerLevel
 
 /** Ladder rungs are stored snake_case; these are what the user reads. */
