@@ -23,7 +23,13 @@
  * applicant profile (resumeSeed.ts); without one, the UI is told to add it.
  */
 import type { AppEnv } from '../../types.js';
-import { effectiveUserId, gateAuthed, isEffectiveUserError, type JobsApp } from './shared.js';
+import {
+	effectiveUserId,
+	gateAuthed,
+	isEffectiveUserError,
+	type JobsApp,
+	notFound,
+} from './shared.js';
 import { recordEvent } from '../../opEvents.js';
 import type { HasExecutionCtx } from '../../background.js';
 import { loadProfile } from './fill.js';
@@ -253,10 +259,7 @@ export function registerTailoringRoutes(app: JobsApp): void {
 		const opts = await readOptions(c);
 		const job = await loadTailoringFields(c.env.JOB_PLATFORM_DB, id);
 		if (!job) {
-			return c.json(
-				{ success: false as const, error: 'Not found', message: `Job '${id}' not found` },
-				404
-			);
+			return c.json(notFound('Job', id), 404);
 		}
 
 		const who = await effectiveUserId(c, ownerNameOf(opts));
@@ -282,10 +285,7 @@ export function registerTailoringRoutes(app: JobsApp): void {
 		const opts = await readOptions(c);
 		const job = await loadTailoringFields(c.env.JOB_PLATFORM_DB, id);
 		if (!job) {
-			return c.json(
-				{ success: false as const, error: 'Not found', message: `Job '${id}' not found` },
-				404
-			);
+			return c.json(notFound('Job', id), 404);
 		}
 
 		const who = await effectiveUserId(c, ownerNameOf(opts));
@@ -333,10 +333,7 @@ export function registerTailoringRoutes(app: JobsApp): void {
 
 		const job = await loadTailoringFields(c.env.JOB_PLATFORM_DB, id);
 		if (!job) {
-			return c.json(
-				{ success: false as const, error: 'Not found', message: `Job '${id}' not found` },
-				404
-			);
+			return c.json(notFound('Job', id), 404);
 		}
 
 		// Resolved before minting, so a refused owner name never leaves an orphan
@@ -473,10 +470,7 @@ export function registerTailoringRoutes(app: JobsApp): void {
 
 		const job = await loadTailoringFields(c.env.JOB_PLATFORM_DB, id);
 		if (!job) {
-			return c.json(
-				{ success: false as const, error: 'Not found', message: `Job '${id}' not found` },
-				404
-			);
+			return c.json(notFound('Job', id), 404);
 		}
 
 		const out = await callResumeFor(c, who.userId, '/resume/api/application-extras', {

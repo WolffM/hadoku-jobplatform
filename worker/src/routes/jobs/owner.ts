@@ -9,11 +9,13 @@ import {
 	ReassignOwnerResponseSchema,
 } from '../../schemas.js';
 import {
+	AUTH_REQUIRED,
 	gateAuthed,
 	IDENTITY_ERROR_RESPONSES,
 	identityError,
 	type JobsApp,
 	maybeUserId,
+	notFound,
 } from './shared.js';
 import { recordEvent } from '../../opEvents.js';
 
@@ -84,12 +86,7 @@ export function registerOwnerRoutes(app: JobsApp): void {
 		}),
 		async (c) => {
 			const callerId = await maybeUserId(c);
-			if (!callerId) {
-				return c.json(
-					{ success: false as const, error: 'Forbidden', message: 'Authentication required' },
-					403
-				);
-			}
+			if (!callerId) return c.json(AUTH_REQUIRED, 403);
 
 			const { id } = c.req.valid('param');
 			const { name } = c.req.valid('json');
@@ -103,14 +100,7 @@ export function registerOwnerRoutes(app: JobsApp): void {
 			// Not yours and you are not an admin? Same answer as "no such row".
 			// You can give an application away; you cannot take one.
 			if (!row || (row.user_id !== callerId && !isAdmin)) {
-				return c.json(
-					{
-						success: false as const,
-						error: 'Not found',
-						message: `Application '${id}' not found`,
-					},
-					404
-				);
+				return c.json(notFound('Application', id), 404);
 			}
 
 			const resolved = await resolveOwnerName(

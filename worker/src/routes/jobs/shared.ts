@@ -7,7 +7,7 @@ import type { AppEnv } from '../../types.js';
 import { NoIdentityError, resolveUserId } from '../../userId.js';
 import { runAfterResponse, type HasExecutionCtx } from '../../background.js';
 import { ALL_LEVELS, type RoleLevel } from '../../roleClassify.js';
-import { IdentityErrorResponseSchema } from '../../schemas.js';
+import { ErrorResponseSchema, IdentityErrorResponseSchema } from '../../schemas.js';
 
 export interface RouteContext {
 	Bindings: AppEnv;
@@ -69,6 +69,24 @@ export async function maybeUserId(c: {
 	}
 }
 
+/** The 403 for a caller with no identity to scope rows to. */
+export const AUTH_REQUIRED = {
+	success: false as const,
+	error: 'Forbidden',
+	message: 'Authentication required',
+};
+
+/** The OpenAPI entry for `AUTH_REQUIRED`, on a route with no other 403. */
+export const FORBIDDEN_RESPONSE = {
+	description: 'Forbidden',
+	content: { 'application/json': { schema: ErrorResponseSchema } },
+};
+
+/** The 404 body for a row that does not exist, or is not the caller's. */
+export function notFound(kind: string, id: string) {
+	return { success: false as const, error: 'Not found', message: `${kind} '${id}' not found` };
+}
+
 /** Middleware for the mutating routes: admin/friend and above only. */
 export async function gateAuthed(
 	c: { get: (k: 'authContext') => HadokuAuthContext; json: (b: unknown, s?: number) => Response },
@@ -76,10 +94,7 @@ export async function gateAuthed(
 ) {
 	const auth = c.get('authContext');
 	if (!tierAtLeast(auth, 'friend')) {
-		return c.json(
-			{ success: false as const, error: 'Forbidden', message: 'Authentication required' },
-			403
-		);
+		return c.json(AUTH_REQUIRED, 403);
 	}
 	await next();
 	return;
@@ -215,7 +230,7 @@ export async function effectiveUserId(
 		return {
 			error: {
 				status: 403,
-				body: { success: false as const, error: 'Forbidden', message: 'Authentication required' },
+				body: AUTH_REQUIRED,
 			},
 		};
 	}

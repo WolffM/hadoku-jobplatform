@@ -24,6 +24,7 @@ import { NoIdentityError, resolveUserId } from '../userId.js';
 import { logger } from '../logger.js';
 import { clearRank, criteriaHash, scheduleRankBuild } from '../rank.js';
 import { runAfterResponse, type HasExecutionCtx } from '../background.js';
+import { notFound } from './jobs/shared.js';
 
 interface RouteContext {
 	Bindings: AppEnv;
@@ -355,10 +356,7 @@ app.openapi(
 
 		const existing = await ownedProfile(db, userId, id);
 		if (!existing) {
-			return c.json(
-				{ success: false as const, error: 'Not found', message: `Profile '${id}' not found` },
-				404
-			);
+			return c.json(notFound('Profile', id), 404);
 		}
 
 		const base = extractFields(existing);
@@ -443,10 +441,7 @@ app.openapi(
 
 		const existing = await ownedProfile(db, userId, id);
 		if (!existing) {
-			return c.json(
-				{ success: false as const, error: 'Not found', message: `Profile '${id}' not found` },
-				404
-			);
+			return c.json(notFound('Profile', id), 404);
 		}
 
 		const now = new Date().toISOString();
@@ -498,14 +493,7 @@ app.openapi(
 		const db = c.env.JOB_PLATFORM_DB;
 		const { profileId } = c.req.valid('param');
 		if (!(await ownedProfile(db, userId, profileId))) {
-			return c.json(
-				{
-					success: false as const,
-					error: 'Not found',
-					message: `Profile '${profileId}' not found`,
-				},
-				404
-			);
+			return c.json(notFound('Profile', profileId), 404);
 		}
 		const rows = await db
 			.prepare(
@@ -551,14 +539,7 @@ app.openapi(
 		const { profileId } = c.req.valid('param');
 		const { ats, slug, display_name } = c.req.valid('json');
 		if (!(await ownedProfile(db, userId, profileId))) {
-			return c.json(
-				{
-					success: false as const,
-					error: 'Not found',
-					message: `Profile '${profileId}' not found`,
-				},
-				404
-			);
+			return c.json(notFound('Profile', profileId), 404);
 		}
 
 		// No push to the scraper here — companies are a scrape directive now.
@@ -629,14 +610,7 @@ app.openapi(
 		const db = c.env.JOB_PLATFORM_DB;
 		const { profileId, companyId } = c.req.valid('param');
 		if (!(await ownedProfile(db, userId, profileId))) {
-			return c.json(
-				{
-					success: false as const,
-					error: 'Not found',
-					message: `Profile '${profileId}' not found`,
-				},
-				404
-			);
+			return c.json(notFound('Profile', profileId), 404);
 		}
 		// Leave the global scrape target running — other profiles/users may share it.
 		const res = await db
@@ -644,14 +618,7 @@ app.openapi(
 			.bind(companyId, profileId)
 			.run();
 		if (res.meta.changes === 0) {
-			return c.json(
-				{
-					success: false as const,
-					error: 'Not found',
-					message: `Company '${companyId}' not found`,
-				},
-				404
-			);
+			return c.json(notFound('Company', companyId), 404);
 		}
 		return c.json({ success: true as const, data: { deleted: true as const, id: companyId } }, 200);
 	}

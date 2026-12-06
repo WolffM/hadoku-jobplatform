@@ -1,6 +1,13 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { ErrorResponseSchema, SetJobStateSchema, JobStateResponseSchema } from '../../schemas.js';
-import { gateAuthed, maybeUserId, type JobsApp } from './shared.js';
+import {
+	AUTH_REQUIRED,
+	FORBIDDEN_RESPONSE,
+	gateAuthed,
+	type JobsApp,
+	maybeUserId,
+	notFound,
+} from './shared.js';
 import { recordEvent } from '../../opEvents.js';
 
 /**
@@ -32,10 +39,7 @@ export function registerStateRoutes(app: JobsApp): void {
 					description: 'State updated',
 					content: { 'application/json': { schema: JobStateResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
+				403: FORBIDDEN_RESPONSE,
 				404: {
 					description: 'Job not found',
 					content: { 'application/json': { schema: ErrorResponseSchema } },
@@ -44,12 +48,7 @@ export function registerStateRoutes(app: JobsApp): void {
 		}),
 		async (c) => {
 			const userId = await maybeUserId(c);
-			if (!userId) {
-				return c.json(
-					{ success: false as const, error: 'Forbidden', message: 'Authentication required' },
-					403
-				);
-			}
+			if (!userId) return c.json(AUTH_REQUIRED, 403);
 
 			const { id } = c.req.valid('param');
 			const body = c.req.valid('json');
@@ -66,10 +65,7 @@ export function registerStateRoutes(app: JobsApp): void {
 				.bind(userId, id)
 				.first<{ id: string; prev: string | null }>();
 			if (!exists) {
-				return c.json(
-					{ success: false as const, error: 'Not found', message: `Job '${id}' not found` },
-					404
-				);
+				return c.json(notFound('Job', id), 404);
 			}
 
 			const now = new Date().toISOString();
@@ -146,20 +142,12 @@ export function registerStateRoutes(app: JobsApp): void {
 						},
 					},
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
+				403: FORBIDDEN_RESPONSE,
 			},
 		}),
 		async (c) => {
 			const userId = await maybeUserId(c);
-			if (!userId) {
-				return c.json(
-					{ success: false as const, error: 'Forbidden', message: 'Authentication required' },
-					403
-				);
-			}
+			if (!userId) return c.json(AUTH_REQUIRED, 403);
 			const { id } = c.req.valid('param');
 			const db = c.env.JOB_PLATFORM_DB;
 			// Clearing returns the posting to 'new' — out of the pipeline, and

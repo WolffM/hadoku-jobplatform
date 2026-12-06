@@ -18,7 +18,13 @@
  */
 import { publicUrl } from '../../ingestWrite.js';
 import type { D1Database } from '@cloudflare/workers-types';
-import { effectiveUserId, gateAuthed, isEffectiveUserError, type JobsApp } from './shared.js';
+import {
+	effectiveUserId,
+	gateAuthed,
+	isEffectiveUserError,
+	type JobsApp,
+	notFound,
+} from './shared.js';
 import { parseEvidence } from './applications.js';
 import { reseedResume, resumeNeedsReseed } from '../../clients/resume.js';
 import { runAfterResponse } from '../../background.js';
@@ -136,10 +142,7 @@ export function registerFillRoutes(app: JobsApp) {
 			.bind(id)
 			.first<{ id: string; company: string; title: string; url: string }>();
 		if (!job) {
-			return c.json(
-				{ success: false as const, error: 'Not found', message: `Job '${id}' not found` },
-				404
-			);
+			return c.json(notFound('Job', id), 404);
 		}
 
 		const app_ = await db

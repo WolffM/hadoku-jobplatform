@@ -16,9 +16,10 @@ import {
 	asRoleLevel,
 	asRoleTrack,
 	asSlugSource,
-	maybeUserId,
-	ZERO_BREAKDOWN,
 	type JobsApp,
+	maybeUserId,
+	notFound,
+	ZERO_BREAKDOWN,
 } from './shared.js';
 
 export function registerDetailRoute(app: JobsApp): void {
@@ -59,10 +60,7 @@ export function registerDetailRoute(app: JobsApp): void {
 				.first<Record<string, unknown>>();
 
 			if (!row) {
-				return c.json(
-					{ success: false as const, error: 'Not found', message: `Job '${id}' not found` },
-					404
-				);
+				return c.json(notFound('Job', id), 404);
 			}
 
 			let score = 0;

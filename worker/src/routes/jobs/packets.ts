@@ -1,6 +1,12 @@
 import { createRoute } from '@hono/zod-openapi';
-import { asJobStateRead, ErrorResponseSchema, PacketsResponseSchema } from '../../schemas.js';
-import { gateAuthed, maybeUserId, type JobsApp } from './shared.js';
+import { asJobStateRead, PacketsResponseSchema } from '../../schemas.js';
+import {
+	AUTH_REQUIRED,
+	FORBIDDEN_RESPONSE,
+	gateAuthed,
+	type JobsApp,
+	maybeUserId,
+} from './shared.js';
 
 /**
  * GET /jobs/packets — every application packet the caller has generated.
@@ -32,20 +38,12 @@ export function registerPacketsRoute(app: JobsApp): void {
 					description: 'Packets, newest first',
 					content: { 'application/json': { schema: PacketsResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
+				403: FORBIDDEN_RESPONSE,
 			},
 		}),
 		async (c) => {
 			const userId = await maybeUserId(c);
-			if (!userId) {
-				return c.json(
-					{ success: false as const, error: 'Forbidden', message: 'Authentication required' },
-					403
-				);
-			}
+			if (!userId) return c.json(AUTH_REQUIRED, 403);
 
 			const rows = await c.env.JOB_PLATFORM_DB.prepare(
 				`SELECT js.job_id, js.state, js.variant_slug, js.updated_at,

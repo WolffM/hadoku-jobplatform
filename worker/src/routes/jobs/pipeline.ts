@@ -38,6 +38,7 @@ import {
 	identityError,
 	isEffectiveUserError,
 	type JobsApp,
+	notFound,
 	ownerNameQuery,
 } from './shared.js';
 
@@ -106,10 +107,6 @@ function notInPipeline(id: string) {
 		error: 'Conflict',
 		message: `Job '${id}' is not in your pipeline — set its state first (PUT /jobs/${id}/state)`,
 	};
-}
-
-function jobNotFound(id: string) {
-	return { success: false as const, error: 'Not found', message: `Job '${id}' not found` };
 }
 
 /** 'missing' — no such job; 'untracked' — a job, but no state for this person. */
@@ -297,7 +294,7 @@ export function registerPipelineRoutes(app: JobsApp): void {
 				.first<TrackingRow>();
 			if (!row) {
 				const s = await stateOf(db, id, who.userId);
-				return s === 'missing' ? c.json(jobNotFound(id), 404) : c.json(notInPipeline(id), 409);
+				return s === 'missing' ? c.json(notFound('Job', id), 404) : c.json(notInPipeline(id), 409);
 			}
 			return c.json(
 				{ success: true as const, data: { job_id: id, tracking: toTracking(row) } },
@@ -365,7 +362,7 @@ export function registerPipelineRoutes(app: JobsApp): void {
 			const db = c.env.JOB_PLATFORM_DB;
 
 			const s = await stateOf(db, id, who.userId);
-			if (s === 'missing') return c.json(jobNotFound(id), 404);
+			if (s === 'missing') return c.json(notFound('Job', id), 404);
 			if (s === 'untracked') return c.json(notInPipeline(id), 409);
 
 			const now = new Date().toISOString();

@@ -4,7 +4,14 @@ import {
 	SetJobFeedbackSchema,
 	JobFeedbackResponseSchema,
 } from '../../schemas.js';
-import { gateAuthed, maybeUserId, type JobsApp } from './shared.js';
+import {
+	AUTH_REQUIRED,
+	FORBIDDEN_RESPONSE,
+	gateAuthed,
+	type JobsApp,
+	maybeUserId,
+	notFound,
+} from './shared.js';
 
 /**
  * PUT / DELETE /jobs/{id}/feedback — the owner's curation vote on one posting.
@@ -36,10 +43,7 @@ export function registerFeedbackRoutes(app: JobsApp): void {
 					description: 'Feedback recorded',
 					content: { 'application/json': { schema: JobFeedbackResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
+				403: FORBIDDEN_RESPONSE,
 				404: {
 					description: 'Job not found',
 					content: { 'application/json': { schema: ErrorResponseSchema } },
@@ -48,12 +52,7 @@ export function registerFeedbackRoutes(app: JobsApp): void {
 		}),
 		async (c) => {
 			const userId = await maybeUserId(c);
-			if (!userId) {
-				return c.json(
-					{ success: false as const, error: 'Forbidden', message: 'Authentication required' },
-					403
-				);
-			}
+			if (!userId) return c.json(AUTH_REQUIRED, 403);
 
 			const { id } = c.req.valid('param');
 			const body = c.req.valid('json');
@@ -64,10 +63,7 @@ export function registerFeedbackRoutes(app: JobsApp): void {
 				.bind(id)
 				.first<{ id: string }>();
 			if (!exists) {
-				return c.json(
-					{ success: false as const, error: 'Not found', message: `Job '${id}' not found` },
-					404
-				);
+				return c.json(notFound('Job', id), 404);
 			}
 
 			const now = new Date().toISOString();
@@ -109,20 +105,12 @@ export function registerFeedbackRoutes(app: JobsApp): void {
 					description: 'Feedback cleared',
 					content: { 'application/json': { schema: JobFeedbackResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
+				403: FORBIDDEN_RESPONSE,
 			},
 		}),
 		async (c) => {
 			const userId = await maybeUserId(c);
-			if (!userId) {
-				return c.json(
-					{ success: false as const, error: 'Forbidden', message: 'Authentication required' },
-					403
-				);
-			}
+			if (!userId) return c.json(AUTH_REQUIRED, 403);
 			const { id } = c.req.valid('param');
 			await c.env.JOB_PLATFORM_DB.prepare(
 				'DELETE FROM job_feedback WHERE user_id = ? AND job_id = ?'

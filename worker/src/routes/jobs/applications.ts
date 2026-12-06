@@ -13,13 +13,16 @@ import {
 	SetApplicationStatusSchema,
 } from '../../schemas.js';
 import {
+	AUTH_REQUIRED,
 	effectiveUserId,
+	FORBIDDEN_RESPONSE,
 	gateAuthed,
 	IDENTITY_ERROR_RESPONSES,
 	identityError,
 	isEffectiveUserError,
 	type JobsApp,
 	maybeUserId,
+	notFound,
 	ownerNameQuery,
 } from './shared.js';
 import { questionKey } from '../../questionKey.js';
@@ -173,12 +176,6 @@ async function delistedReason(db: D1Database, jobId: string): Promise<string | n
 	);
 }
 
-const FORBIDDEN = {
-	success: false as const,
-	error: 'Forbidden',
-	message: 'Authentication required',
-};
-
 export function registerApplicationRoutes(app: JobsApp): void {
 	app.post('/jobs/:id/apply', gateAuthed);
 	app.get('/applications', gateAuthed);
@@ -235,10 +232,7 @@ export function registerApplicationRoutes(app: JobsApp): void {
 				.bind(id)
 				.first<{ id: string; url: string }>();
 			if (!job) {
-				return c.json(
-					{ success: false as const, error: 'Not found', message: `Job '${id}' not found` },
-					404
-				);
+				return c.json(notFound('Job', id), 404);
 			}
 			const refuse = (reason: string) =>
 				recordEvent(c, {
@@ -514,14 +508,7 @@ export function registerApplicationRoutes(app: JobsApp): void {
 						error: body.error ?? null,
 					},
 				});
-				return c.json(
-					{
-						success: false as const,
-						error: 'Not found',
-						message: `Application '${id}' not found`,
-					},
-					404
-				);
+				return c.json(notFound('Application', id), 404);
 			}
 
 			// Any → any is accepted for v1 (the runner is trusted); error always
@@ -594,10 +581,7 @@ export function registerApplicationRoutes(app: JobsApp): void {
 					description: 'Approved — the runner will submit',
 					content: { 'application/json': { schema: ApplicationResponseSchema } },
 				},
-				403: {
-					description: 'Forbidden',
-					content: { 'application/json': { schema: ErrorResponseSchema } },
-				},
+				403: FORBIDDEN_RESPONSE,
 				404: {
 					description: 'Application not found',
 					content: { 'application/json': { schema: ErrorResponseSchema } },
@@ -610,7 +594,7 @@ export function registerApplicationRoutes(app: JobsApp): void {
 		}),
 		async (c) => {
 			const userId = await maybeUserId(c);
-			if (!userId) return c.json(FORBIDDEN, 403);
+			if (!userId) return c.json(AUTH_REQUIRED, 403);
 
 			const { id } = c.req.valid('param');
 			const db = c.env.JOB_PLATFORM_DB;
@@ -620,14 +604,7 @@ export function registerApplicationRoutes(app: JobsApp): void {
 				.bind(id, userId)
 				.first<ApplicationRow>();
 			if (!existing) {
-				return c.json(
-					{
-						success: false as const,
-						error: 'Not found',
-						message: `Application '${id}' not found`,
-					},
-					404
-				);
+				return c.json(notFound('Application', id), 404);
 			}
 
 			// Approval only means something at the review-mode pause point: the
