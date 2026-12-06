@@ -1,5 +1,5 @@
 /** Which board this page is, and which of our jobs it is the form for. */
-export type Ats = 'greenhouse' | 'ashby' | 'lever'
+type Ats = 'greenhouse' | 'ashby' | 'lever'
 
 export interface PageJob {
   ats: Ats
