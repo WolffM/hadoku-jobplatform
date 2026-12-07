@@ -1,6 +1,7 @@
 import js from '@eslint/js'
 import tsParser from '@typescript-eslint/parser'
 import tsPlugin from '@typescript-eslint/eslint-plugin'
+import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 import prettierConfig from 'eslint-config-prettier'
 
@@ -59,7 +60,8 @@ export default [
       }
     },
     plugins: {
-      '@typescript-eslint': tsPlugin
+      '@typescript-eslint': tsPlugin,
+      'react-hooks': reactHooks
     },
     rules: {
       // Pull in all recommended + strict TS rules
@@ -71,6 +73,10 @@ export default [
       // -----------------------------
       //     SENSIBLE STRICT RULES
       // -----------------------------
+
+      // A hook called conditionally or after an early return breaks React's call-order
+      // bookkeeping silently; exhaustive-deps stays off (hadoku_site#741).
+      'react-hooks/rules-of-hooks': 'error',
 
       // Prevent sloppy code paths
       '@typescript-eslint/no-floating-promises': 'error',
