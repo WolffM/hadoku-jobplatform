@@ -50,7 +50,7 @@ export function criteriaHash(p: ScorableProfile): string {
 	]);
 }
 
-export function boundFor(job: RankableJob, profile: ScorableProfile) {
+function boundFor(job: RankableJob, profile: ScorableProfile) {
 	const axes = scoreJobLightAxes(
 		{
 			title: job.title,
@@ -111,7 +111,7 @@ export async function writeRanks(
 	return jobs.length;
 }
 
-export interface RankState {
+interface RankState {
 	criteria_hash: string;
 	max_job_rowid: number;
 }
@@ -187,7 +187,7 @@ export async function clearRank(db: D1Database, profileId: string): Promise<void
 }
 
 /** Every job the bound can be computed from, for a full rebuild. */
-export async function loadRankableJobs(db: D1Database): Promise<RankableJob[]> {
+async function loadRankableJobs(db: D1Database): Promise<RankableJob[]> {
 	const res = await db
 		.prepare('SELECT id, title, location, workplace_type, salary_max, role_level FROM jobs')
 		.all<RankableJob>();

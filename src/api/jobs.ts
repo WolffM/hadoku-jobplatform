@@ -17,7 +17,7 @@ export interface ScoreBreakdown {
 }
 
 /** As classified at ingest. 'unknown' only for a blank title. */
-export type RoleTrack = 'ic' | 'manager' | 'unknown'
+type RoleTrack = 'ic' | 'manager' | 'unknown'
 
 /**
  * Triage states (V2) and the pipeline past "applied" (V5). Mirrors JOB_STATES
@@ -336,7 +336,7 @@ export async function mintPacketLink(
   return parseWrapped<{ slug: string; url: string }>(response)
 }
 
-export interface ScreeningAnswer {
+interface ScreeningAnswer {
   q: string
   a: string
 }
@@ -409,22 +409,6 @@ export async function listPackets(auth?: Auth): Promise<PacketSummary[]> {
   })
   const data = await parseWrapped<{ packets: PacketSummary[] }>(response)
   return data.packets
-}
-
-/**
- * DELETE /jobs/:id/state — clear the caller's state for one job (returns to
- * implicit 'new'). Idempotent: safe to call when no state row exists.
- */
-export async function clearJobState(
-  id: string,
-  auth?: Auth
-): Promise<{ job_id: string; deleted: boolean }> {
-  const response = await trackedFetch(`${BASE_URL}/jobs/${encodeURIComponent(id)}/state`, {
-    method: 'DELETE',
-    headers: authHeaders(auth),
-    credentials: 'include'
-  })
-  return parseWrapped<{ job_id: string; deleted: boolean }>(response)
 }
 
 // ============================================================================

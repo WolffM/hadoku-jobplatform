@@ -84,14 +84,14 @@ async function applyMigrations(db: D1Database): Promise<void> {
 // resume-api stand-in — a real HTTP server behind a real Fetcher
 // ============================================================================
 
-export interface ResumeCall {
+interface ResumeCall {
 	method: string;
 	path: string;
 	body: Record<string, unknown>;
 	headers: Record<string, string | undefined>;
 }
 
-export interface ResumeService {
+interface ResumeService {
 	binding: Fetcher;
 	/** Every request the binding delivered, in order. */
 	calls: ResumeCall[];
@@ -132,7 +132,7 @@ const DEFAULT_REPLIES: Record<string, unknown> = {
 	'/resume/api/contact-profile': { contact: null },
 };
 
-export async function startResumeService(): Promise<ResumeService> {
+async function startResumeService(): Promise<ResumeService> {
 	const calls: ResumeCall[] = [];
 	let override: { status: number; body: unknown } | null = null;
 	const queued = new Map<string, { status: number; body: unknown }[]>();
@@ -258,7 +258,7 @@ export interface Harness {
  * report differently, and a fake that only ever succeeds would let all three
  * collapse into one status without any test noticing.
  */
-export function defaultEdge(resume?: ResumeService, telemetry?: unknown[]): Fetcher {
+function defaultEdge(resume?: ResumeService, telemetry?: unknown[]): Fetcher {
 	return {
 		async fetch(input: Request | string | URL, init?: RequestInit): Promise<Response> {
 			// `.url`, not `.toString()`: the resolver passes a Request, and

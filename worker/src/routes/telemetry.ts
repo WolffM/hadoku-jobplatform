@@ -27,7 +27,7 @@ interface RouteContext {
 	Variables: { authContext: HadokuAuthContext };
 }
 
-export const TELEMETRY_MAX_EVENTS = 25;
+const TELEMETRY_MAX_EVENTS = 25;
 
 const PropValue = z.union([z.string().max(200), z.number(), z.boolean(), z.null()]);
 

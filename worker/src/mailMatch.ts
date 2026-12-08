@@ -29,7 +29,7 @@
  */
 
 /** What an ATS mail is telling us. */
-export type MailKind = 'confirmation' | 'verification' | 'other';
+type MailKind = 'confirmation' | 'verification' | 'other';
 
 export interface ParsedMail {
 	kind: MailKind;
@@ -172,7 +172,7 @@ export function parseMail(subject: string, fromDomain: string): ParsedMail {
  */
 const COMPANY_NOISE = /\b(inc|llc|ltd|corp|corporation|technologies|labs|the)\b/g;
 
-export function normalizeCompany(name: string): string {
+function normalizeCompany(name: string): string {
 	return name
 		.toLowerCase()
 		.replace(COMPANY_NOISE, ' ')

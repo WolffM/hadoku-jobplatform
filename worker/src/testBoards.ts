@@ -26,9 +26,3 @@ export function isTestBoardPosting(
 	const parsed = parseAtsSlug(url);
 	return onTestBoard(parsed.ats, parsed.slug) || onTestBoard(scraped?.ats, scraped?.slug);
 }
-
-/** For the migration and tests: the boards as (ats, slug) pairs. */
-export const TEST_BOARD_PAIRS = [...TEST_BOARDS].map((k) => {
-	const [ats, slug] = k.split(':');
-	return { ats, slug };
-});

@@ -24,7 +24,7 @@ import { classifyDiscipline, levelRank, levelTrack, type RoleLevel } from './rol
  *   discipline_factor unchanged from v1 (adjacent ladders ×0.15).
  */
 
-export interface ScoreBreakdown {
+interface ScoreBreakdown {
 	relevance: number;
 	level_match: number;
 	geo_fit: number;
