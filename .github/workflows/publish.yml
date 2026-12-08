@@ -11,12 +11,9 @@ on:
 # PACKAGE_NAME:        npm package published by this repo (always set)
 # WORKER_PACKAGE_NAME: worker package name, if this repo also publishes a worker
 #                      (leave empty if no worker)
-# PM2_SERVICE_NAME:    PM2 service to redeploy on hadoku-server
-#                      (leave empty if no tunnel service)
 env:
   PACKAGE_NAME: '@wolffm/jobplatform'
   WORKER_PACKAGE_NAME: '@wolffm/jobplatform-worker'
-  PM2_SERVICE_NAME: ''
 
 permissions:
   contents: read
@@ -114,6 +111,10 @@ jobs:
     needs: jobpulse-build
     if: ${{ !cancelled() }}
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
+    # A hung run would hold its runner for six hours.
+    # 15 minutes is over twice its p95 in the 14 days to 2026-12-08
+    # (98s, slowest 122s, n=32), loaded claws included.
+    timeout-minutes: 15
     steps:
       - name: Mark the start, so the reported duration is real
         run: echo "JOB_STARTED_AT=$(date -u +%s)" >> "$GITHUB_ENV"
@@ -401,14 +402,6 @@ jobs:
           body: '{"event_type":"packages_updated","client_payload":{"packages":${{ steps.published.outputs.packages }},"sha":"${{ github.sha }}"}}'
           service-key: ${{ secrets.KEY_SERVICE_JOBPLATFORM }}
 
-      - name: Ask hadoku_site to redeploy the PM2 service
-        if: steps.published.outputs.packages != '' && env.PM2_SERVICE_NAME != ''
-        uses: WolffM/hadoku-actions/repo-action@v1
-        with:
-          verb: notify
-          body: '{"event_type":"redeploy_service","client_payload":{"service":"${{ env.PM2_SERVICE_NAME }}","sha":"${{ github.sha }}"}}'
-          service-key: ${{ secrets.KEY_SERVICE_JOBPLATFORM }}
-
       # The same bytes again on npmjs as @hadoku/*, so a repo outside the fleet
       # can install them without a GitHub token (hadoku_site
       # docs/operations/NPMJS_PUBLISHING.md). AFTER the notify, so an npmjs
@@ -442,6 +435,7 @@ jobs:
           job-name: jobplatform:publish
           service-key: ${{ secrets.KEY_SERVICE_JOBPLATFORM }}
           started-at: ${{ env.JOB_STARTED_AT }}
+          timeout-minutes: 15
 
   # npmjs publishes through trusted publishing, which refuses self-hosted
   # runners: the publish job above staged the gated tarballs, and this hosted

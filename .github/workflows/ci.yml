@@ -34,7 +34,11 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A pull request's older run answers a question nobody is asking, so the next
+  # push cancels it. A run on main is never cancelled: the one in flight
+  # finishes, and a burst collapses into one pending run whose commit contains
+  # every commit it superseded (hadoku_site docs/operations/CI_STANDARD.md).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
