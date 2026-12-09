@@ -11,7 +11,7 @@ Monorepo with two pnpm workspace packages:
 
 - **UI**: exports `mount(el)`, `unmount(el)` from `src/entry.tsx` — consumed by hadoku_site at `/jobplatform/`
 - **Worker**: exports `createFetchHandler()`, `createScheduledHandler()` from `worker/src/index.ts` — consumed by `hadoku_site/workers/jobplatform-api/`
-- Both publish to GitHub Packages on push to main via `.github/workflows/publish.yml`
+- Both publish to GitHub Packages via `.github/workflows/publish.yml`, once CI passes on a push to main
 - Dispatch: `packages_updated` event notifies hadoku_site to pull new versions and redeploy
 
 ## Roadmap (canonical: `ARCHITECTURE.md`)
@@ -259,7 +259,7 @@ dashboard bundle (`src/fillExtension/`), so `pnpm build` builds the extension fi
 
 ## CI/CD
 
-- Push to main -> `publish.yml` builds both packages -> publishes -> dispatches to hadoku_site
+- Push to main -> CI passes -> `publish.yml` builds both packages -> publishes -> dispatches to hadoku_site
 - Versions are CI's, never a commit's: `publish.yml` sets each package to the registry's newest + 1 patch (`hadoku-actions/next-version`), never committed back. Do not edit a version number
 - Required secret: `HADOKU_SITE_TOKEN` (GitHub Packages auth + dispatch)
 

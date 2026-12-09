@@ -1,7 +1,17 @@
 name: Publish & Deploy
 
+# ONLY A GREEN CI PUBLISHES (the fleet CI standard, operator 2026-12-09;
+# hadoku_site docs/operations/CI_STANDARD.md). This used to run on its own
+# push, beside CI, so a red commit published as fast as a green one. It now
+# runs when CI finishes on main, as a deploy does, and publishes the commit
+# it passed. A red run publishes nothing; the next green one carries everything
+# since the last version that shipped (publish-range diffs from the registry
+# newest's gitHead). `workflow_dispatch` is the escape hatch: it publishes
+# main's head, and publish-gate always ships a dispatch.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -18,16 +28,16 @@ env:
 permissions:
   contents: read
   packages: write
-  # Read this workflow's own run history: the change check reaches back to
-  # the last commit a publish succeeded on.
-  actions: read
 
 # One publish at a time. Two overlapping runs walk the registry to the same
 # next version and the newer commit dies 409 unpublished
 # (hadoku-dataplatform#31). Never cancel-in-progress: a run stopped between
-# publishing and notifying ships a release hadoku_site never hears about.
+# publishing and notifying ships a release hadoku_site never hears about. Only
+# a run that can publish (a green CI, a dispatch) joins the group: a red
+# CI's run skips its job, and in the shared group it would take the one
+# pending slot from a green one.
 concurrency:
-  group: publish-${{ github.ref }}
+  group: ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') && 'publish' || format('publish-skip-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -39,6 +49,12 @@ jobs:
   # Hosted on purpose: hadoku_site's repo-policy-manifest allowHosted entry for
   # this file names this job as well as `npmjs`.
   jobpulse-build:
+    # As `publish` below: a green CI on a push to main here, or a dispatch.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -48,23 +64,32 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          # The commit CI passed, never github.sha: under workflow_run that is
+          # main's head when this run was created, which CI has not passed.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
+      # Against the commit the newest @wolffm/jobpulse was published from,
+      # read from its public npmjs mirror: this job holds no token, so it
+      # cannot ask GitHub Packages, and publish-range is not available to it.
+      # A mirror that lags, or a gitHead it cannot use, only widens the range:
+      # it builds, and the gate in `publish` decides whether anything ships.
       - name: Did the pinned JobPulse commit change?
         id: scope
         env:
-          BEFORE: ${{ github.event.before }}
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = "workflow_dispatch" ] || [ -z "$BEFORE" ] \
-            || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
-            || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null \
-            || ! git diff --quiet "$BEFORE" HEAD -- jobpulse/; then
+          base=$(npm view @wolffm/jobpulse gitHead --registry https://registry.npmjs.org 2>/dev/null || true)
+          if [ "$EVENT" = "workflow_dispatch" ] \
+            || ! printf '%s' "$base" | grep -qxE '[0-9a-f]{40}' \
+            || ! git cat-file -e "${base}^{commit}" 2>/dev/null \
+            || ! git merge-base --is-ancestor "$base" HEAD \
+            || ! git diff --quiet "$base" HEAD -- jobpulse/; then
             echo "build=true" >> "$GITHUB_OUTPUT"
           else
             echo "build=false" >> "$GITHUB_OUTPUT"
-            echo "jobpulse/ unchanged: nothing to build."
+            echo "jobpulse/ unchanged since ${base}: nothing to build."
           fi
 
       - name: Check out JobPulse at the pinned commit
@@ -109,7 +134,15 @@ jobs:
     # not hold back this repo's own UI and worker. Its failure fails this job at
     # the END (see "JobPulse build failed"), after everything else shipped.
     needs: jobpulse-build
-    if: ${{ !cancelled() }}
+    # Unless cancelled (it runs after `needs:`), and only on a green CI on
+    # a push to main in this repo, or a dispatch: a red CI skips the job it
+    # needs, and `!cancelled()` alone would still run this one.
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
     # A hung run would hold its runner for six hours.
     # 15 minutes is over twice its p95 in the 14 days to 2026-12-08
@@ -121,6 +154,9 @@ jobs:
 
       - uses: actions/checkout@v6
         with:
+          # The commit CI passed, never github.sha: under workflow_run that is
+          # main's head when this run was created, which CI has not passed.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           # The whole history, because "what changed" is measured across the
           # PUSH and a push can be any number of commits. See the range step.
           fetch-depth: 0
@@ -142,81 +178,24 @@ jobs:
       - name: Build worker package
         run: pnpm --filter @wolffm/jobplatform-worker run build
 
-      # What this PUSH introduced, as a diff range.
-      #
-      # `HEAD~1 HEAD` is the last COMMIT, and a push is not one commit. Push
-      # three commits where the worker changes in the first and a chore lands
-      # last, and the worker publish is silently skipped — the UI ships the new
-      # feature and the worker that implements it never leaves the runner.
-      #
-      # It fails QUIETLY by construction: the publish, the registry
-      # verification and the dispatch to hadoku_site are all gated on the two
-      # outputs below, so they agree with each other and none of them agrees
-      # with the push. Green run, published UI, an API that 400s on the thing
-      # the UI now offers. It has happened at least twice — hadoku-meet
-      # 2026-08-18 (fixed there, never brought back here, which is why every
-      # repo scaffolded since was born with it) and hadoku-hopper 2026-09-01,
-      # where a two-commit push carried an Esri basemap swap in the first
-      # commit and a docs fix in the second.
-      #
-      # `github.event.before` is the tip before the push, the only base that
-      # covers every commit in it. A manual dispatch has no push and publishes
-      # everything — see the step.
-      - name: Resolve the range this push introduced
+      # What this publish covers: from the commit the registry's newest
+      # version was published from (its gitHead) to the commit CI passed. Never
+      # the parent commit: a push is any number of commits, and CI keeps one
+      # pending run per ref, so one green run can stand for several pushes
+      # (hadoku-meet 2026-08-18 and hadoku-hopper 2026-09-01 each stranded a
+      # worker that way). The newest's gitHead is what last SHIPPED, so a red,
+      # skipped or failed run's changes are in the next range. Anything it
+      # cannot trust, and a manual dispatch, sets publish_all, and publish-gate
+      # decides.
+      - name: Resolve the range this publish covers
         id: range
+        uses: WolffM/hadoku-actions/publish-range@v1
+        with:
+          package-dirs: |
+            .
+            worker
         env:
-          BEFORE: ${{ github.event.before }}
-          EVENT: ${{ github.event_name }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # A manual dispatch is an explicit "publish now". It exists to recover
-          # a publish that was skipped, so the change check must never veto it:
-          # diffing HEAD~1 here would skip the same worker the stranded push
-          # skipped, and the only way out would be a no-op commit under worker/.
-          # Both checks below read publish_all before they diff anything.
-          if [ "$EVENT" = "workflow_dispatch" ]; then
-            echo "Manual dispatch: publishing every package unconditionally"
-            echo "publish_all=true" >> $GITHUB_OUTPUT
-            echo "base=HEAD~1" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-          echo "publish_all=false" >> $GITHUB_OUTPUT
-
-          base="$BEFORE"
-          # A branch's first push sends the all-zero sha; a force-push can name
-          # a commit that is no longer reachable. Fall back to the last commit
-          # in both cases — a narrower range than the truth, but never a broken
-          # one.
-          if [ -z "$base" ] \
-            || [ "$base" = "0000000000000000000000000000000000000000" ] \
-            || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
-            echo "No usable push base ('$base'); falling back to HEAD~1"
-            base="HEAD~1"
-          fi
-          # The concurrency group keeps ONE run waiting, so a third push cancels it
-          # and its range is never diffed; a failed run strands its range too. Reach
-          # back to the last commit a publish SUCCEEDED on when that is older than the
-          # push base (hadoku-dataplatform#31). An unreadable history keeps the base.
-          last=$(node -e '
-            const file = process.env.GITHUB_WORKFLOW_REF.split("@")[0].split("/").pop();
-            const url = `${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}` +
-              `/actions/workflows/${file}/runs?status=success&per_page=1` +
-              `&branch=${encodeURIComponent(process.env.GITHUB_REF_NAME)}`;
-            fetch(url, { headers: { authorization: `Bearer ${process.env.GH_TOKEN}`,
-                                    accept: "application/vnd.github+json" } })
-              .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-              .then(j => console.log(j.workflow_runs[0]?.head_sha ?? ""))
-              .catch(e => { console.error(e.message); process.exit(1); });
-          ') || { echo "::warning::Could not read the last successful publish; using the push base"; last=""; }
-          if [ -n "$last" ] && git cat-file -e "${last}^{commit}" 2>/dev/null \
-            && [ "$(git rev-parse "$last")" != "$(git rev-parse "$base")" ] \
-            && git merge-base --is-ancestor "$last" "$base"; then
-            echo "Last successful publish was ${last}, before the push base: widening the range to it"
-            base="$last"
-          fi
-          echo "base=$base" >> $GITHUB_OUTPUT
-          echo "Comparing ${base}..HEAD:"
-          git diff --name-only "$base" HEAD
+          NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
       - name: Check if UI package changed
         id: ui_changed
@@ -272,8 +251,9 @@ jobs:
       # dependency bump that changes nothing shipped then sets off no site
       # update, deploy or fan-out. A dispatch always ships.
       #
-      # REPORT MODE: `ships` is always 'true' and the would-be verdict is a
-      # notice. Only the publish steps (and the npmjs leg) read `ships`; the
+      # ENFORCE (2026-12-09, after the canaries in hadoku-craft and
+      # hadoku-events): a skip sets `ships` to 'false' and package.json back to
+      # the newest version. Only the publish steps (and the npmjs leg) read `ships`; the
       # registry check, the dispatch and the redeploy must not (check:repo-policy
       # enforces it), because after a skip package.json holds the newest
       # version and everything after the publish runs exactly as on a re-run.
@@ -281,6 +261,8 @@ jobs:
         id: ui_gate
         if: steps.ui_changed.outputs.changed == 'true'
         uses: WolffM/hadoku-actions/publish-gate@v1
+        with:
+          mode: enforce
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
 
@@ -295,6 +277,7 @@ jobs:
         if: steps.worker_changed.outputs.changed == 'true'
         uses: WolffM/hadoku-actions/publish-gate@v1
         with:
+          mode: enforce
           package-dirs: worker
         env:
           NODE_AUTH_TOKEN: ${{ steps.pnpm.outputs.npm-token }}
@@ -333,6 +316,7 @@ jobs:
         if: needs.jobpulse-build.result == 'success' && needs.jobpulse-build.outputs.built == 'true'
         uses: WolffM/hadoku-actions/publish-gate@v1
         with:
+          mode: enforce
           package-dirs: jobpulse
           packer: npm
         env:
@@ -399,7 +383,7 @@ jobs:
         uses: WolffM/hadoku-actions/repo-action@v1
         with:
           verb: notify
-          body: '{"event_type":"packages_updated","client_payload":{"packages":${{ steps.published.outputs.packages }},"sha":"${{ github.sha }}"}}'
+          body: '{"event_type":"packages_updated","client_payload":{"packages":${{ steps.published.outputs.packages }},"sha":"${{ steps.range.outputs.sha }}"}}'
           service-key: ${{ secrets.KEY_SERVICE_JOBPLATFORM }}
 
       # The same bytes again on npmjs as @hadoku/*, so a repo outside the fleet
