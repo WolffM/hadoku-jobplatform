@@ -90,3 +90,4 @@ jobs:
           job-name: 'jobplatform:vibecheck'
           service-key: ${{ secrets.KEY_SERVICE_JOBPLATFORM }}
           started-at: ${{ env.JOB_STARTED_AT }}
+          timeout-minutes: 45
