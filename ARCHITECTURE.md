@@ -339,7 +339,7 @@ POST  /companies/probe           ← friend; read-only proxy to scraper /probe
 POST  /ingest                    ← friend; scraper webhook, inline jobs
 POST  /ingest/backfill-{slugs,roles}
                                  ← friend; one-off reparse/reclassify
-GET   /directives                ← friend; the scrape directive the scraper PULLS
+GET   /directives                ← service; the scrape directive the scraper PULLS
 GET   /openapi.json
 ```
 
@@ -636,7 +636,8 @@ Job detail opens in a right-side drawer: full description, score breakdown by si
 | Endpoint                                                             | Auth                                                                             |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `POST /ingest`                                                       | `requireMinTier('friend')` (the scraper posts as service, which outranks friend) |
-| all `/profiles`, `/companies/*`, `GET /directives`                   | `requireMinTier('friend')` in-worker                                             |
+| all `/profiles`, `/companies/*`                                      | `requireMinTier('friend')` in-worker                                             |
+| `GET /directives`                                                    | `requireMinTier('service')` in-worker (scraper service key, admin operators)     |
 | `PUT/DELETE /jobs/:id/state`, `POST /jobs/:id/{resume,cover-letter}` | `gateAuthed` (admin/friend) in-worker                                            |
 | Read-only `GET /jobs`, `/jobs/:id` (unscoped)                        | Public                                                                           |
 
