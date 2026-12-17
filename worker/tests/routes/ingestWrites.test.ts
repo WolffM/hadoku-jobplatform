@@ -160,7 +160,14 @@ describe('ingest liveness — only what changed', () => {
 		);
 	});
 
-	it('a liveness bump writes one row per posting — last_seen_at is in no index', async () => {
+	// The bump is the database's largest write (every listed posting, every
+	// scrape), so what each one costs is pinned here. It was one row while
+	// last_seen_at was in no index (0025). It is two since 0035: the row, and
+	// its idx_jobs_light entry, which is what lets the cull, the strip and the
+	// live candidate pass read liveness without walking the 495 MB table
+	// (issue #79). A third written row means some other index picked the
+	// column up, and nobody decided to pay for that.
+	it('a liveness bump writes two rows per posting: the row and idx_jobs_light', async () => {
 		const res = await h.db
 			.prepare('UPDATE jobs SET last_seen_at = ? WHERE url IN (?)')
 			.bind(new Date().toISOString(), job('iw-known').url)
@@ -168,8 +175,8 @@ describe('ingest liveness — only what changed', () => {
 		assert.equal(res.meta.changes, 1);
 		assert.equal(
 			res.meta.rows_written,
-			1,
-			'an index covering last_seen_at makes every scrape pay for it on every posting'
+			2,
+			'an index holding last_seen_at makes every scrape pay for it on every posting'
 		);
 	});
 });

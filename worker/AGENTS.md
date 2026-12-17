@@ -63,7 +63,9 @@ Cloudflare Worker package exporting factory functions for hadoku_site.
 - `src/routes/account.ts` — `POST /_account/erase`, the R12 account-erase hook edge-router
   calls on account deletion. Its header is the per-table record of what is the person's own;
   `tests/routes/erase.test.ts` fails when a table with a `user_id` column is not erased
-- `migrations/` — D1 database migrations
+- `migrations/` — D1 database migrations. A statement that reads `jobs` across the
+  corpus must be answerable from `idx_jobs_light` (0035); `tests/routes/coldScans.test.ts`
+  fails on one that walks the table (root AGENTS.md, Key Decisions)
 - `tests/helpers/harness.ts` — integration harness: real D1 via Miniflare/workerd
   with every migration applied, the real edge-auth middleware, and a real
   loopback HTTP server standing in for the resume-api binding

@@ -211,42 +211,10 @@ describe('board_slug — the scraper knows which board it fetched', () => {
 });
 
 /**
- * The cull runs on every final ingest batch, and its filter is a computed
- * expression, so without help SQLite scans the whole jobs table: 31,271 rows
- * and ~195ms per call, to delete about two (measured for 0019).
- *
- * 0019 gave it an expression index; 0025 took that away again, because
- * last_seen_at moves on every scrape and the index cost a written row per
- * re-seen posting. The cull instead carries `scraped_at < ?`, which the MAX
- * implies, so it can seek idx_jobs_scraped_at. Nothing fails if that predicate
- * is dropped or stops being usable: the cull still returns the right rows,
- * just by scanning again. So the plan itself is the assertion.
+ * The cull's own plan (it seeks idx_jobs_light and never reads the table) is
+ * asserted on the statement the route really prepares, in coldScans.test.ts.
  */
 describe('cull query plan', () => {
-	it('seeks on idx_jobs_scraped_at rather than scanning jobs', async () => {
-		const cutoff = new Date(Date.now() - 60 * 86_400_000).toISOString();
-		const plan = await h.db
-			.prepare(
-				`EXPLAIN QUERY PLAN
-				 SELECT j.id FROM jobs j
-				 WHERE j.scraped_at < ?
-				   AND MAX(COALESCE(j.posted_date, ''), COALESCE(j.last_seen_at, ''), j.scraped_at) < ?
-				   AND NOT EXISTS (SELECT 1 FROM job_states s WHERE s.job_id = j.id)
-				   AND NOT EXISTS (SELECT 1 FROM job_feedback f WHERE f.job_id = j.id)
-				 LIMIT 500`
-			)
-			.bind(cutoff, cutoff)
-			.all<{ detail: string }>();
-		const details = plan.results.map((r) => r.detail).join('\n');
-		assert.match(
-			details,
-			/USING INDEX idx_jobs_scraped_at/,
-			`the cull stopped using its index — check that cullExpired() still carries ` +
-				`\`j.scraped_at < ?\`.\nplan was:\n${details}`
-		);
-		assert.doesNotMatch(details, /^SCAN j\b/m, `plan was:\n${details}`);
-	});
-
 	it("a culled job's rank rows are found by index, not by scanning job_profile_rank", async () => {
 		// The cascade from jobs runs exactly this lookup once per deleted job.
 		// Without an index leading on job_id it scans the whole table, and 500
@@ -275,16 +243,70 @@ describe('cull query plan', () => {
 			'idx_profiles_user',
 			'idx_jobs_company',
 			'idx_jobs_freshness',
+			'idx_jobs_scraped_at',
+			'idx_jobs_role_track',
 		]) {
-			assert.ok(!names.has(dropped), `${dropped} should have been dropped (0019/0025)`);
+			assert.ok(!names.has(dropped), `${dropped} should have been dropped (0019/0025/0035)`);
 		}
 		// Each drop was safe only because a wider index still serves the lookup.
 		for (const kept of [
 			'idx_job_states_user_state',
 			'idx_profiles_user_default',
-			'idx_jobs_scraped_at',
+			'idx_jobs_light',
 		]) {
 			assert.ok(names.has(kept), `${kept} is what makes dropping its prefix safe`);
 		}
+	});
+});
+
+/**
+ * `culled` is postings, and `has_more` follows from it (issue #79).
+ *
+ * It was `meta.changes`, which on D1 also counts the job_profile_rank rows the
+ * delete cascades into: production reported `culled 5000` for a 500-posting
+ * batch. `has_more: culled === 500` was therefore never true, and a backlog
+ * drained only on mornings when the strip filled its own batch.
+ */
+describe('a cull batch reports postings, not rows written', () => {
+	it('fills at 500 postings with has_more, then finishes', async () => {
+		const old = '2026-05-01T00:00:00.000Z';
+		const ids = Array.from({ length: 501 }, (_, i) => `many-${String(i).padStart(3, '0')}`);
+		for (let i = 0; i < ids.length; i += 50) {
+			await h.db.batch(
+				ids.slice(i, i + 50).flatMap((id) => [
+					h.db
+						.prepare(
+							`INSERT INTO jobs (id, url, source_site, title, company, location, description,
+							                   scraped_at, last_seen_at)
+							 VALUES (?, ?, 'greenhouse', 'Engineer', 'Example', 'Remote', '', ?, ?)`
+						)
+						.bind(id, `https://boards.greenhouse.io/many/jobs/${id}`, old, old),
+					// Three profiles' rank rows each, as a ranked corpus has.
+					h.db
+						.prepare(
+							`INSERT INTO job_profile_rank (profile_id, job_id, bound)
+							 VALUES ('many-a', ?1, 0.5), ('many-b', ?1, 0.5), ('many-c', ?1, 0.5)`
+						)
+						.bind(id),
+				])
+			);
+		}
+
+		const round = () =>
+			h.json<{ data: { culled: number; stripped: number; has_more: boolean } }>(
+				`${BASE}/ingest/cull`,
+				{ method: 'POST', ...AUTH }
+			);
+		const first = await round();
+		assert.equal(first.body.data.culled, 500);
+		assert.equal(first.body.data.has_more, true, 'a full batch means there may be more');
+		const second = await round();
+		assert.equal(second.body.data.culled, 1);
+		assert.equal(second.body.data.has_more, false);
+
+		const left = await h.db
+			.prepare("SELECT COUNT(*) AS n FROM job_profile_rank WHERE job_id LIKE 'many-%'")
+			.first<{ n: number }>();
+		assert.equal(left?.n, 0, 'the rank rows went with their postings');
 	});
 });

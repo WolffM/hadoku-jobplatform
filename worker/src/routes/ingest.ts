@@ -47,12 +47,16 @@ const CULL_BATCH = 500;
 async function cullExpired(db: AppEnv['JOB_PLATFORM_DB']): Promise<number> {
 	const cutoff = new Date(Date.now() - CULL_DAYS * 86_400_000).toISOString();
 	// `j.scraped_at < ?` is implied by the MAX and changes no result; it is
-	// there so SQLite can seek idx_jobs_scraped_at instead of scanning. The
-	// expression index that used to serve this (0019) was dropped in 0025: it
-	// changed on every liveness bump, so it cost a written row per posting per
-	// scrape (~26k/day) to save reads that are a thousandth the price. What the
-	// seek reads now is every posting first scraped before the cutoff — the
-	// long-lived ones still listed — not the whole table.
+	// there so SQLite seeks idx_jobs_light (0035) at the cutoff. Everything
+	// the subquery reads is in that index, so finding the batch never touches
+	// the table: what it walks is every posting first scraped before the
+	// cutoff, the long-lived ones still listed included (27-41k of 49k rows by
+	// 2026-12), and cold that walk cost 2-4 s when it went through the table.
+	//
+	// RETURNING, not `meta.changes`: D1 counts the cascaded job_profile_rank
+	// rows in `changes` (a 500-posting batch reported 5000), so the route's
+	// `culled === CULL_BATCH` was never true and a backlog only drained on the
+	// mornings the strip happened to fill its own batch (issue #79).
 	const res = await db
 		.prepare(
 			`DELETE FROM jobs WHERE id IN (
@@ -62,11 +66,11 @@ async function cullExpired(db: AppEnv['JOB_PLATFORM_DB']): Promise<number> {
 				  AND NOT EXISTS (SELECT 1 FROM job_states s WHERE s.job_id = j.id)
 				  AND NOT EXISTS (SELECT 1 FROM job_feedback f WHERE f.job_id = j.id)
 				LIMIT ${CULL_BATCH}
-			)`
+			) RETURNING 1`
 		)
 		.bind(cutoff, cutoff)
-		.run();
-	return res.meta?.changes ?? 0;
+		.all();
+	return res.results.length;
 }
 
 // ── Description strip (owner directive 2026-10-17) ───────────────────────────
@@ -76,10 +80,17 @@ async function cullExpired(db: AppEnv['JOB_PLATFORM_DB']): Promise<number> {
 // stays for the cull. Owner-touched rows keep theirs (packets and tailoring read
 // it), and a posting that comes back gets it restored by ingest.
 const STRIP_DAYS = 14;
+// Above a day's turnover, which is what makes one round a normal sweep. It
+// was 500 while 585-635 postings crossed the line each day (2026-12-15..17),
+// so every morning needed a second round, sent straight after the first, and
+// D1 refused it on ten of them (issue #79).
+const STRIP_BATCH = 1500;
 
 async function stripStaleDescriptions(db: AppEnv['JOB_PLATFORM_DB']): Promise<number> {
 	const cutoff = new Date(Date.now() - STRIP_DAYS * 86_400_000).toISOString();
 	// `scraped_at < ?` is implied by the MAX, for the same seek the cull uses.
+	// The liveness test runs on the index; only a posting that fails it (unseen
+	// for STRIP_DAYS) has its row read, to see whether a description is left.
 	const res = await db
 		.prepare(
 			`UPDATE jobs SET description = '' WHERE id IN (
@@ -89,7 +100,7 @@ async function stripStaleDescriptions(db: AppEnv['JOB_PLATFORM_DB']): Promise<nu
 				  AND j.description <> ''
 				  AND NOT EXISTS (SELECT 1 FROM job_states s WHERE s.job_id = j.id)
 				  AND NOT EXISTS (SELECT 1 FROM job_feedback f WHERE f.job_id = j.id)
-				LIMIT ${CULL_BATCH}
+				LIMIT ${STRIP_BATCH}
 			)`
 		)
 		.bind(cutoff, cutoff)
@@ -853,7 +864,8 @@ app.openapi(backfillSalaryRoute, async (c) => {
 
 // ── POST /ingest/cull — one batch of the daily sweep of expired listings and
 // stale descriptions. mgmt-api's jobplatform:sweep calls it until has_more is
-// false; an operator can call it by hand the same way.
+// false; an operator can call it by hand the same way. `culled` is postings,
+// not rows written.
 const cullRoute = createRoute({
 	method: 'post',
 	path: '/ingest/cull',
@@ -891,7 +903,7 @@ app.openapi(cullRoute, async (c) => {
 			data: {
 				culled,
 				stripped,
-				has_more: culled === CULL_BATCH || stripped === CULL_BATCH,
+				has_more: culled === CULL_BATCH || stripped === STRIP_BATCH,
 			},
 		},
 		200

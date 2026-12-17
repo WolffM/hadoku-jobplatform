@@ -592,17 +592,6 @@ export function registerFeedRoute(app: JobsApp): void {
 				// until they have stored keys too.
 				const rankUsable = sort === 'score' && (await rankIsCurrent(db, profile_id, profile));
 
-				// No usable ranking: this request is served the slow way, and the
-				// ranking is built behind it so the next one is not. That makes the
-				// fast path self-installing — it arrives the first time a profile's
-				// feed is actually opened, instead of waiting for someone to run
-				// /ingest/rebuild-rank. Tying the cost to USE is the point: a Default
-				// profile is materialised for every identity that calls GET
-				// /profiles, and most of those never look at a feed.
-				if (!rankUsable && sort === 'score') {
-					scheduleRankBuild(c, db, profile_id, profile);
-				}
-
 				// One shape each now that companies no longer scope the feed. The
 				// ranked path walks idx_job_profile_rank_order and stops at the cap,
 				// which is what that index was built for.
@@ -849,6 +838,23 @@ export function registerFeedRoute(app: JobsApp): void {
 				// filter that can drop rows here, and that path scores all of them.
 				const total = min_score > 0 ? scored.length : shortlist.length;
 				const pageJobs = scored.slice(offset, offset + limit);
+
+				// No usable ranking: this request was served the slow way, and the
+				// ranking is built behind it so the next one is not. That makes the
+				// fast path self-installing — it arrives the first time a profile's
+				// feed is actually opened, instead of waiting for someone to run
+				// /ingest/rebuild-rank. Tying the cost to USE is the point: a Default
+				// profile is materialised for every identity that calls GET
+				// /profiles, and most of those never look at a feed.
+				//
+				// Scheduled HERE, with the page already computed, because the build
+				// starts the moment it is scheduled. Started before the candidate
+				// read, as it was, it queued its own corpus read and ~50k writes
+				// beside this request's statements, and on 2026-12-12 D1 refused
+				// both (issue #79).
+				if (!rankUsable && sort === 'score') {
+					scheduleRankBuild(c, db, profile_id, profile);
+				}
 
 				return c.json(
 					{

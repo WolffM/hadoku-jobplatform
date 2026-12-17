@@ -186,7 +186,12 @@ export async function clearRank(db: D1Database, profileId: string): Promise<void
 	]);
 }
 
-/** Every job the bound can be computed from, for a full rebuild. */
+/**
+ * Every job the bound can be computed from, for a full rebuild.
+ *
+ * All six columns are in idx_jobs_light (0035), so this reads that index and
+ * not the 495 MB table.
+ */
 async function loadRankableJobs(db: D1Database): Promise<RankableJob[]> {
 	const res = await db
 		.prepare('SELECT id, title, location, workplace_type, salary_max, role_level FROM jobs')

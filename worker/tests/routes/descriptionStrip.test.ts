@@ -112,26 +112,6 @@ describe('description strip', () => {
 		});
 		assert.equal(await description('strip-listed'), 'We build things.');
 	});
-
-	it('seeks on idx_jobs_scraped_at rather than scanning jobs', async () => {
-		const cutoff = daysAgo(14);
-		const plan = await h.db
-			.prepare(
-				`EXPLAIN QUERY PLAN
-				 SELECT j.id FROM jobs j
-				 WHERE j.scraped_at < ?
-				   AND MAX(COALESCE(j.last_seen_at, ''), j.scraped_at) < ?
-				   AND j.description <> ''
-				   AND NOT EXISTS (SELECT 1 FROM job_states s WHERE s.job_id = j.id)
-				   AND NOT EXISTS (SELECT 1 FROM job_feedback f WHERE f.job_id = j.id)
-				 LIMIT 500`
-			)
-			.bind(cutoff, cutoff)
-			.all<{ detail: string }>();
-		const details = plan.results.map((r) => r.detail).join('\n');
-		assert.match(details, /USING INDEX idx_jobs_scraped_at/, `plan was:\n${details}`);
-		assert.doesNotMatch(details, /^SCAN j\b/m, `plan was:\n${details}`);
-	});
 });
 
 describe('0026', () => {

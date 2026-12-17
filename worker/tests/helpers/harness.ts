@@ -237,6 +237,12 @@ export interface Harness {
 		init?: RequestInit & { tier?: string; userId?: string }
 	): Promise<{ status: number; body: T }>;
 	db: D1Database;
+	/**
+	 * The text of every statement the WORKER prepared, in order (not the ones a
+	 * test runs through `db`). Empty it before a request to see what that
+	 * request ran; tests/routes/coldScans.test.ts asks SQLite for each one's plan.
+	 */
+	prepared: string[];
 	resume: ResumeService;
 	/** Bodies the worker POSTed to monitoring-api's /health/api/telemetry, in order. */
 	telemetry: unknown[];
@@ -332,10 +338,24 @@ export async function createHarness(options: HarnessOptions = {}): Promise<Harne
 
 	const resume = await startResumeService();
 	const telemetry: unknown[] = [];
+	const prepared: string[] = [];
 
 	const env: AppEnv = {
 		EDGE_AUTH_SECRET: EDGE_SECRET,
-		JOB_PLATFORM_DB: db,
+		JOB_PLATFORM_DB: new Proxy(db, {
+			get(target, prop) {
+				if (prop !== 'prepare') {
+					const value = Reflect.get(target, prop) as unknown;
+					return typeof value === 'function'
+						? (value as (...args: unknown[]) => unknown).bind(target)
+						: value;
+				}
+				return (sql: string) => {
+					prepared.push(sql);
+					return target.prepare(sql);
+				};
+			},
+		}),
 		HADOKU_SERVICE_KEY: 'test-service-key',
 		// Loopback to a closed port, so the suite cannot call the real scraper.
 		// It could not before, for the wrong reason: triggerSearchBg's work went to
@@ -418,6 +438,7 @@ export async function createHarness(options: HarnessOptions = {}): Promise<Harne
 			return { status: res.status, body: (await res.json()) as T };
 		},
 		db,
+		prepared,
 		resume,
 		telemetry,
 		async dispose() {

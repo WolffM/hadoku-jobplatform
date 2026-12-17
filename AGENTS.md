@@ -77,7 +77,7 @@ admin too.
 | GET    | /verification-codes                | admin  | Recent ATS security codes from the hadoku.me mail feed; the mailbox OWNER only, never service/ownerName                                                                                                                                      |
 | GET    | /directives                        | friend | The scrape directive the scraper PULLS each run (union of profiles' companies)                                                                                                                                                               |
 | POST   | /ingest/backfill-salary            | friend | Populate `salary_min/max` from description prose where NULL                                                                                                                                                                                  |
-| POST   | /ingest/cull                       | friend | One batch: delete expired listings, blank descriptions unseen 14d; mgmt-api's daily jobplatform:sweep loops it                                                                                                                               |
+| POST   | /ingest/cull                       | friend | One batch: delete expired listings (500 postings), blank descriptions unseen 14d (1,500); `culled` counts postings; mgmt-api's daily jobplatform:sweep loops it while `has_more`                                                             |
 | POST   | /ingest/rebuild-rank               | friend | Rebuild the precomputed feed ranking — needed when the SCORER changes                                                                                                                                                                        |
 | POST   | /ingest/reconcile-mail             | friend | Walk ATS mail into the queue; mailbox owner only (`?reset=true` = backfill) †                                                                                                                                                                |
 | GET    | /ingest/reconcile-mail             | friend | Read the reconciliation; mailbox owner only (`MAILFEED_OWNER_USER_ID`) †                                                                                                                                                                     |
@@ -193,6 +193,22 @@ from resume-api (per-user résumés not deployed yet) is logged, not reported.
   only as remote. The place table is JobPulse's US city list plus the
   corpus's international metros; after adding places, re-read with
   `POST /ingest/backfill-geo?reread=true`.
+- **Nothing walks the `jobs` table; `idx_jobs_light` is what it reads instead**
+  (migration 0035, issue #79). `jobs` is ~495 MB for ~49k rows. A walk of it
+  is 150 ms warm and 4.5-8.7 s cold, and D1 allows a database about ten
+  seconds of query time per ten-second window, so one cold walk got the NEXT
+  statement refused with `D1 DB is overloaded`: the unscored feed's `COUNT(*)`,
+  a never-ranked profile's live candidate pass, the cull's second round. The
+  index carries every column the feed, the cull and the rank build filter,
+  sort or score on, so a new such column goes INTO it, or the statement walks
+  the table again. `worker/tests/routes/coldScans.test.ts` records the SQL the
+  worker really prepares and fails on a plan that does. `last_seen_at` is in
+  the index, which costs one written index row per liveness bump: the cost
+  0025 dropped an index to avoid, taken back on purpose now that the scans it
+  saves are most of the corpus. A low-cardinality index on `jobs` is a trap,
+  not a help: `idx_jobs_role_track` made `role_track = ?` a row-by-row walk
+  and was dropped with it. Still a walk: `GET /jobs/preflight?keyword=`, which
+  reads descriptions and cannot be indexed this way.
 - **Company saturation is a LIVE multiplier, never a stored one.** A company
   the caller already has applications out to is discounted on the feed —
   ×0.85 from one application, ×0.6 from five, ×0.3 from twenty
