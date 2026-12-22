@@ -108,10 +108,13 @@ jobs:
           test "$(git rev-parse HEAD)" = "$ref"
           echo "Building $repo at $ref"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.scope.outputs.build == 'true'
         with:
           node-version: 22
+          # v5+ caches by the root package.json's packageManager (pnpm), which
+          # this job never installs: JobPulse builds with npm.
+          package-manager-cache: false
 
       - name: Build (npm ci --ignore-scripts, npm run build:lib)
         if: steps.scope.outputs.build == 'true'
@@ -121,7 +124,7 @@ jobs:
           npm run build:lib
           test -f dist-lib/index.js && test -f dist-lib/style.css
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.scope.outputs.build == 'true'
         with:
           name: jobpulse-dist
@@ -297,7 +300,7 @@ jobs:
       # Nothing from the other repo runs here; this only packs dist/.
       - name: Fetch the JobPulse build
         if: needs.jobpulse-build.result == 'success' && needs.jobpulse-build.outputs.built == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: jobpulse-dist
           path: jobpulse/dist
