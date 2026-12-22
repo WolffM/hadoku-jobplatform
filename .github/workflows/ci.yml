@@ -236,14 +236,21 @@ jobs:
 
       - name: Worker tests (real D1 via Miniflare)
         id: worker_tests
+        # The gated report step below fails the job in this step's place.
+        continue-on-error: true
         if: steps.scope.outputs.run == 'true'
         working-directory: worker
         run: pnpm test
 
-      # Every test into the fleet test store (hadoku_site
-      # docs/planning/unified-test-reporting-2026-11-23.md), red runs too; not
-      # after a suite the scope step skipped, which wrote no report. Advisory:
-      # it never fails the job, which the test step already does.
+      # Every test, red runs too, into the fleet test store (hadoku_site
+      # docs/planning/unified-test-reporting-2026-11-23.md). With `gate` it is
+      # also the job's verdict on the test step above, which continues on error
+      # (burn-in, hadoku_site#720, docs/planning/test-burn-in-2026-12-03.md
+      # there): a red test step fails the job here unless the store cleared the
+      # run, which it does only on main, when every failure is of a test still
+      # in burn-in (new, or flaky on main), every report was read and no test
+      # is missing since the suite's previous main run. With no answer from the
+      # store it fails, and a green test step passes without asking.
       - name: Report the worker tests
         if: always() && steps.worker_tests.outcome != 'skipped'
         uses: WolffM/hadoku-actions/report-tests@v1
@@ -251,6 +258,8 @@ jobs:
           suite: worker
           reports: node-test worker/reports/node-test.xml
           key: ${{ secrets.KEY_SERVICE_JOBPLATFORM }}
+          gate: 'true'
+          outcomes: ${{ steps.worker_tests.outcome }} worker/reports/node-test.xml
 
       # A hosted runner gets Chromium's system libraries too (it has sudo); a
       # claw already has them and has no passwordless sudo, so it gets only the
@@ -266,9 +275,20 @@ jobs:
 
       - name: Browser units (pnpm test:unit)
         id: browser_units
+        # The gated report step below fails the job in this step's place.
+        continue-on-error: true
         if: steps.scope.outputs.run == 'true'
         run: pnpm test:unit
 
+      # Every test, red runs too, into the fleet test store (hadoku_site
+      # docs/planning/unified-test-reporting-2026-11-23.md). With `gate` it is
+      # also the job's verdict on the test step above, which continues on error
+      # (burn-in, hadoku_site#720, docs/planning/test-burn-in-2026-12-03.md
+      # there): a red test step fails the job here unless the store cleared the
+      # run, which it does only on main, when every failure is of a test still
+      # in burn-in (new, or flaky on main), every report was read and no test
+      # is missing since the suite's previous main run. With no answer from the
+      # store it fails, and a green test step passes without asking.
       - name: Report the browser units
         if: always() && steps.browser_units.outcome != 'skipped'
         uses: WolffM/hadoku-actions/report-tests@v1
@@ -276,6 +296,8 @@ jobs:
           suite: browser-units
           reports: playwright reports/unit.json
           key: ${{ secrets.KEY_SERVICE_JOBPLATFORM }}
+          gate: 'true'
+          outcomes: ${{ steps.browser_units.outcome }} reports/unit.json
 
   # ONE report per RUN, not one per job — and this is a correctness constraint,
   # not tidiness.
