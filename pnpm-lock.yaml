@@ -45,14 +45,14 @@ importers:
         specifier: ^5.2.0
         version: 5.2.0(vite@7.3.8(@types/node@26.6.11)(yaml@2.9.1))
       '@wolffm/catalogue':
-        specifier: npm:@hadoku/catalogue@^1.0.18
-        version: '@hadoku/catalogue@1.0.18'
+        specifier: npm:@hadoku/catalogue@^1.0.19
+        version: '@hadoku/catalogue@1.0.19'
       '@wolffm/dev-vault':
         specifier: npm:@hadoku/dev-vault@^1.5.11
         version: '@hadoku/dev-vault@1.5.11'
       '@wolffm/logger':
-        specifier: npm:@hadoku/logger@1.4.8
-        version: '@hadoku/logger@1.4.8'
+        specifier: npm:@hadoku/logger@1.4.9
+        version: '@hadoku/logger@1.4.9'
       '@wolffm/task-ui-components':
         specifier: npm:@hadoku/task-ui-components@4.23.59
         version: '@hadoku/task-ui-components@4.23.59(@hadoku/themes@5.14.28(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)'
@@ -117,8 +117,8 @@ importers:
         specifier: ^8.74.0
         version: 8.74.0(eslint@9.39.5)(typescript@5.9.3)
       '@wolffm/worker-utils':
-        specifier: npm:@hadoku/worker-utils@2.0.6
-        version: '@hadoku/worker-utils@2.0.6(hono@4.13.23)(zod@4.6.7)'
+        specifier: npm:@hadoku/worker-utils@2.0.7
+        version: '@hadoku/worker-utils@2.0.7(hono@4.13.23)(zod@4.6.7)'
       eslint:
         specifier: ^9.39.5
         version: 9.39.5
@@ -515,8 +515,8 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@hadoku/catalogue@1.0.18':
-    resolution: {integrity: sha512-K+poigLmaEhXQcB54y8as3HsDyjmYAVQwZBEImjRB0jA8waNWpo4PYq7bFRXtubd0+rt5Jsmom22slCO+YCOhA==}
+  '@hadoku/catalogue@1.0.19':
+    resolution: {integrity: sha512-kIO3VdvsKmQePPx3SJtI/JGsYDx9/e84Msh3BZVYf1zt3BdYLT9nk+jGoyaX4JTWOdOLWBE+J44apeQbNg5iGg==}
     engines: {node: '>=18'}
 
   '@hadoku/dev-vault@1.5.11':
@@ -524,12 +524,12 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@hadoku/logger@1.4.8':
-    resolution: {integrity: sha512-AXYf0xPbNwu9Ze6BCtGkYio9pS9pxEExaI4RGKfbWCSnhIJpEDvVVlUdBk3ONc0TfGIFLefznzXOM9KcnH+8ag==}
+  '@hadoku/logger@1.4.9':
+    resolution: {integrity: sha512-ZnBXJteHuwOIL9QnvUOi5hVy8krQP16/lNe6He+7sz/GtyOUAXwq+C2OLEdDT1Racl0JZQADVH5JT9P4GoG0eA==}
     engines: {node: '>=18'}
 
-  '@hadoku/prefs-client@1.2.7':
-    resolution: {integrity: sha512-rR7UjFX18c3MAySC/lbINWSvJx7KwWmBOYq6p0nKzM4Oaku8z4t0x4pYA9Z507PIPfBaJnzK98XF47dTwjvGbw==}
+  '@hadoku/prefs-client@1.2.8':
+    resolution: {integrity: sha512-/+BxhoaF0RHOiMg39W5ji8C85sNdzPXOucgvhpyYG+SZgejzbJkGn/beX/tf3p12o7hsH2xIbBUXkY7+lKd4OA==}
     engines: {node: '>=18'}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
@@ -554,8 +554,8 @@ packages:
       react:
         optional: true
 
-  '@hadoku/worker-utils@2.0.6':
-    resolution: {integrity: sha512-BxNwVAejRArIGbXqV1sXvnSRGVpPJL83owgV0i/nl7olZA4/2IbB+/2H5AKic+E5k+yjX+zdBtM+wnxp7aZtdw==}
+  '@hadoku/worker-utils@2.0.7':
+    resolution: {integrity: sha512-LCEZzdbFdzQOG0J5rgq3gFT9O58i7uHrSmiVyPnQisF+8gWdU9Pb4grwx9uxN/J/TxOce7MA0t/7fiKeWNaMYg==}
     peerDependencies:
       hono: ^4.13.16
 
@@ -2316,13 +2316,13 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@hadoku/catalogue@1.0.18': {}
+  '@hadoku/catalogue@1.0.19': {}
 
   '@hadoku/dev-vault@1.5.11': {}
 
-  '@hadoku/logger@1.4.8': {}
+  '@hadoku/logger@1.4.9': {}
 
-  '@hadoku/prefs-client@1.2.7(react@19.3.1)(zod@4.6.7)':
+  '@hadoku/prefs-client@1.2.8(react@19.3.1)(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
     optionalDependencies:
@@ -2336,15 +2336,15 @@ snapshots:
 
   '@hadoku/themes@5.14.28(react@19.3.1)':
     dependencies:
-      '@wolffm/prefs-client': '@hadoku/prefs-client@1.2.7(react@19.3.1)(zod@4.6.7)'
+      '@wolffm/prefs-client': '@hadoku/prefs-client@1.2.8(react@19.3.1)(zod@4.6.7)'
       zod: 4.6.7
     optionalDependencies:
       react: 19.3.1
 
-  '@hadoku/worker-utils@2.0.6(hono@4.13.23)(zod@4.6.7)':
+  '@hadoku/worker-utils@2.0.7(hono@4.13.23)(zod@4.6.7)':
     dependencies:
       '@hono/zod-openapi': 1.6.3(hono@4.13.23)(zod@4.6.7)
-      '@wolffm/logger': '@hadoku/logger@1.4.8'
+      '@wolffm/logger': '@hadoku/logger@1.4.9'
       hono: 4.13.23
     transitivePeerDependencies:
       - zod
