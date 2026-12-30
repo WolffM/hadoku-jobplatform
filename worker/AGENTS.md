@@ -57,6 +57,7 @@ Cloudflare Worker package exporting factory functions for hadoku_site.
   - `preflight.ts` — `GET /jobs/preflight` editor probe
   - `detail.ts` — `GET /jobs/{id}`
   - `state.ts` — `PUT`/`DELETE /jobs/{id}/state` (V2 triage)
+  - `alerts.ts`: `/alerts/*` (V6), new matches for a reader that polls: rowid cursor, explicit acknowledge
   - `tailoring.ts` — the four V3 proxies to resume-api, through the edge (`EDGE` binding) as this worker's service identity; it never stamps a seal or tier itself
 - `src/routes/profiles.ts` — profile CRUD + each profile's company slice
 - `src/routes/companies.ts` — read-only `/companies/match` and `/companies/probe` proxies

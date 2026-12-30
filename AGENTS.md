@@ -23,7 +23,7 @@ Monorepo with two pnpm workspace packages:
 | **V3 — Tailored Applications** | Shipped  | Resume + cover letter via service binding to resume-api                       |
 | **V4 — Auto Apply**            | Deferred | Automated apply (LinkedIn Easy Apply first, then Greenhouse/Lever/Ashby)      |
 | **V5 — Tracking & Follow-ups** | Shipped  | Timeline per application, Kanban view, follow-up dates                        |
-| **V6 — Alerts & Digest**       | Deferred | Daily email / push when new jobs score above per-profile threshold            |
+| **V6 — Alerts & Digest**       | Partial  | Shipped: new matches pulled by a polling reader. Deferred: email / push       |
 
 ## Worker API
 
@@ -48,6 +48,10 @@ admin too.
 | GET    | /blocked-companies                 | friend | Employers the caller hid from their feed †                                                                                                                                                                                                   |
 | PUT    | /blocked-companies                 | friend | Block one (`{company}`), matched on LOWER(TRIM()); GET /jobs drops it unless `state=` is given †                                                                                                                                             |
 | DELETE | /blocked-companies?company=        | friend | Unblock it †                                                                                                                                                                                                                                 |
+| GET    | /alerts/config                     | friend | V6: a profile's (`profile_id=`) alert settings and what it watches: its own companies, keywords, track, location †                                                                                                                           |
+| PUT    | /alerts/config                     | friend | V6: enabled, min_score (keyword matches only, never a company match), include_remote; omitted fields keep their value †                                                                                                                      |
+| GET    | /alerts/jobs                       | friend | V6: matches since the acknowledged point, oldest first, untriaged only (cursor, limit); changes nothing; loop while `has_more` †                                                                                                             |
+| POST   | /alerts/ack                        | friend | V6: confirm up to `{cursor}`; forward only, safe to repeat †                                                                                                                                                                                 |
 | POST   | /jobs/import                       | friend | Import a posting from its URL (scraper `/extract`) via ingest's own write, or typed by hand (`manual`, URL optional: shown only to people tracking it; no URL = `url: null` everywhere, and /apply refuses it), then the caller's pipeline † |
 | GET    | /insights                          | friend | Funnel, response/interview/offer rates, weekly pace, workplace mix, skill demand vs stack †                                                                                                                                                  |
 | GET    | /skills                            | friend | The caller's skills list (id, name, category, proficiency), by name †                                                                                                                                                                        |
@@ -230,6 +234,10 @@ from resume-api (per-user résumés not deployed yet) is logged, not reported.
 - `(ats, slug)` is derived at ingest time from `job.url` via `worker/src/slugParse.ts` and stored on the `jobs` table (migration 0003). It scopes a profile's feed to its companies' jobs.
 - V1 user identity is `sha256(credential).slice(0, 16)` — opaque, stable, raw credentials never enter D1.
 - V2 triage state lives in the `job_states (job_id, user_id, state, notes, updated_at)` table with `UNIQUE(job_id, user_id)` (migration 0005). See ARCHITECTURE.md §"Worker API V2" and §"Data Model — Job States".
+- **An alert's cursor is `jobs.rowid`, not `scraped_at`** (migration 0036). Rowids
+  follow commit order; `scraped_at` is stamped when a batch starts, so a slow batch
+  can land behind a cursor. Reads never move it, only `POST /alerts/ack` does. An
+  alert watches the profile's own fields, and a watched company skips `min_score`.
 - V3 resume-bot integration (shipped 2026-07-14) uses a Cloudflare **service binding** from `hadoku_site/workers/jobplatform-api/` to `resume-api`. Both `/tailored-resume` and `/cover-letter` are live; blocks are seeded. The binding call stamps `X-Edge-Auth` + `X-Hadoku-Tier: service` to satisfy resume-bot's in-worker gate (added 2026-07-13 — the old "zero-trust binding, no key" assumption is dead).
 - Scheduling is owned upstream: hadoku_site's `mgmt-api` cron dispatches `/api/v1/jobboards/search` on the daily 2am UTC cadence. `createScheduledHandler` in this worker stays a stub.
 - Canonical roadmap (V1–V6), full data model, scoring algorithm, and open questions all live in `ARCHITECTURE.md`. Treat it as the north star for any planning work.

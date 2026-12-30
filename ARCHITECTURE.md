@@ -15,7 +15,7 @@ Cross-repo orchestration (scraper cadence, resume-bot block pipeline, link-tailo
 | **V3 — Tailored Applications** | Shipped   | Per-job tailored resume + cover letter via resume-bot (service binding from jobplatform-api)                                                                                                                       |
 | **V4 — Auto Apply**            | In review | Approve-to-apply queue + PC-side form runner with Ashby / Greenhouse / Lever adapters. Fills and screenshots today; **nothing has been submitted yet**. LinkedIn is out of scope (account flagged for automation). |
 | **V5 — Tracking & Follow-ups** | Shipped   | Timeline per application, notes, follow-up dates, Kanban across in-flight pipelines. Extends V2 state table.                                                                                                       |
-| **V6 — Alerts & Digest**       | Deferred  | Daily email / push when new jobs score above per-profile threshold. Uses V2 state to suppress already-triaged.                                                                                                     |
+| **V6 — Alerts & Digest**       | Partial   | `/alerts/*`: per-profile alerts a reader polls and acknowledges. Uses V2 state to suppress already-triaged. Daily email / push is still deferred.                                                                  |
 
 ---
 
@@ -474,14 +474,44 @@ DELETE /jobs/:id/events/:eventId   ← person-written rows only; a transition is
   drawer opens over the board at `/pipeline/jobs/:id` and carries the tracking
   fields (read from GET /jobs/:id's `tracking`) and the timeline.
 
-### V6 — deferred (alerts & digest)
+### V6 (alerts & digest): pull shipped, delivery deferred
+
+The first reader is an agent on a timer, so alerts are pulled. Migration 0036,
+`worker/src/routes/jobs/alerts.ts`. Every route takes `profile_id=`.
 
 ```
-GET   /alerts/config             ← per-profile alert preferences
-PUT   /alerts/config             ← update per-profile threshold, channel, frequency
+GET   /alerts/config             ← settings, and what the profile watches for
+PUT   /alerts/config             ← { enabled?, min_score?, include_remote? }
+GET   /alerts/jobs               ← matches since the acknowledged point (cursor=, limit=)
+POST  /alerts/ack                ← { cursor }: everything up to it is handled
 ```
 
-Config per-profile: `alert_min_score`, `alert_channel` (`email` | `push` | `none`), `alert_frequency` (`daily` | `realtime`). Triggered from the existing daily `/search` cron completion hook. Delivery via hadoku_site's existing Resend integration and/or web-push. V2 triage state suppresses already-triaged jobs from the digest.
+- **The profile is the watch.** Companies, keywords, track, location and radius
+  are the profile's own and are read live. `profile_alerts` adds only what a
+  profile does not say. The profile's `min_salary` and `us_only` view defaults
+  are not applied; each posting carries its salary and location.
+- **What matches:** near the location (when one is set), and either from one of
+  the profile's companies, or with a profile keyword in the title on the
+  profile's track. `min_score` applies to keyword matches only, against the
+  profile score before the feed's live factors (votes, age, saturation).
+- **Left out:** postings with a triage state, vote or application of the
+  person's, blocked employers, hand-typed postings. A scrape that re-sends a
+  known posting inserts nothing, so it is not alerted again. The same job
+  reposted under a new URL and id is a new posting: nothing in the corpus links
+  the two yet.
+- **Nothing is lost.** The first save sets the point to the newest posting;
+  after that only an acknowledge moves it, and only forward. A reader loops:
+  read, handle, acknowledge `next_cursor`, repeat while `has_more` (a page can
+  be empty and still have more behind it).
+- **Cost:** a read examines at most 1,000 postings by rowid range, whatever the
+  size of the corpus. `coldScans.test.ts` holds the plan.
+
+**Deferred: email and push.** They need hadoku_site's Resend integration
+and/or web-push, triggered from the daily `/search` cron's completion hook. A
+channel that sends on its own needs its own acknowledged point beside
+`acked_rowid`, or it and a polling reader would each hide postings from the
+other, plus its settings (`alert_channel`, `alert_frequency`). A settings UI is
+not built either.
 
 ---
 

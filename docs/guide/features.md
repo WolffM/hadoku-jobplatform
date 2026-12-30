@@ -41,6 +41,25 @@ filter: every job in the corpus is still ranked against the profile, not just
 jobs from the companies it names. Adding a company gets it scraped; it does
 not narrow the feed to only that company.
 
+## Job alerts (API only)
+
+**What it does.** Collects the new postings that match a profile, for a script
+or an agent that checks on a timer. A posting matches when it is near the
+profile's location and is either from one of the profile's companies or has
+one of its keywords in the title.
+
+**How to use it.** Turn it on with `PUT /alerts/config?profile_id=<id>` and
+`{"enabled": true}`. Then, on each run, read `GET /alerts/jobs?profile_id=<id>`,
+handle the postings, and send `next_cursor` to `POST /alerts/ack`; repeat
+while `has_more` is true. Until you acknowledge, the same postings come back.
+An optional `min_score` drops weak keyword matches; it never drops a posting
+from a company you named.
+
+**What it does not do.** It sends no email or push, and has no screen yet.
+Postings already in the feed when you turn it on are not alerted, nor is
+anything you have triaged, voted on or applied to. With a location set, a
+posting that names no known place is matched only when it is remote.
+
 ## Triage and the pipeline
 
 **What it does.** Mark any posting **interested**, **dismissed** or **saved**
