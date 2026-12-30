@@ -190,6 +190,31 @@ describe('no request walks the jobs table', () => {
 		);
 	});
 
+	it('job alerts: a read seeks a rowid range, and saving or acknowledging reads one row', async () => {
+		const query = `profile_id=${PROFILE}`;
+		const send = async (method: string, path: string, body: unknown) => {
+			const res = await h.fetch(`${BASE}${path}?${query}`, {
+				method,
+				...AUTH,
+				body: JSON.stringify(body),
+			});
+			assert.equal(res.status, 200);
+		};
+		assertNoTableWalk(
+			await plansSince(() => send('PUT', '/alerts/config', { enabled: true, min_score: 0 }))
+		);
+		const plans = await plansSince(() => get(`/alerts/jobs?${query}&cursor=0`, AUTH));
+		assertNoTableWalk(plans);
+		const window = plans.find((p) => /FROM jobs j\b/.test(p.sql));
+		assert.match(
+			window?.plan ?? '',
+			/SEARCH j USING INTEGER PRIMARY KEY \(rowid>\? AND rowid<\?\)/,
+			`plan:\n${window?.plan}`
+		);
+		assert.doesNotMatch(window?.plan ?? '', /TEMP B-TREE|SCAN/, `plan:\n${window?.plan}`);
+		assertNoTableWalk(await plansSince(() => send('POST', '/alerts/ack', { cursor: '1' })));
+	});
+
 	it("the profile editor's track and level probes", async () => {
 		assertNoTableWalk(await plansSince(() => get('/jobs/preflight?track=ic&level=senior')));
 	});

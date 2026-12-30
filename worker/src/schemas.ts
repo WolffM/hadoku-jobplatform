@@ -935,6 +935,82 @@ export const UnblockCompanyResponseSchema = S(
 ).openapi('UnblockCompanyResponse');
 
 // ============================================================================
+// Alerts: new matching postings, pulled by a reader (routes/jobs/alerts.ts)
+// ============================================================================
+
+/** Opaque to a client: pass back what a read returned. */
+export const AlertCursorSchema = z
+	.string()
+	.regex(/^\d{1,15}$/, 'not a cursor from GET /alerts/jobs');
+
+export const AlertConfigSchema = z
+	.object({
+		profile_id: z.string(),
+		enabled: z.boolean(),
+		/** Floor for keyword matches only; a company match ignores it. */
+		min_score: z.number().nullable(),
+		/** Keep remote postings wherever they are, when the profile has a location. */
+		include_remote: z.boolean(),
+		/** null until the settings are first saved. */
+		acknowledged_cursor: z.string().nullable(),
+		acknowledged_at: z.string().nullable(),
+		/** The profile's own fields, edited through /profiles. */
+		watching: z.object({
+			companies: z.array(z.object({ ats: z.string(), slug: z.string(), display_name: z.string() })),
+			keywords: z.array(z.string()),
+			track: ProfileTrackSchema,
+			location: z.string().nullable(),
+			radius_miles: z.number(),
+			/** The known place `location` resolves to; null means no place filter. */
+			place: z.string().nullable(),
+		}),
+	})
+	.openapi('AlertConfig');
+
+export const AlertConfigResponseSchema = S(z.object({ config: AlertConfigSchema })).openapi(
+	'AlertConfigResponse'
+);
+
+export const UpdateAlertConfigSchema = z
+	.object({
+		enabled: z.boolean(),
+		min_score: z.number().min(0).max(1).nullable(),
+		include_remote: z.boolean(),
+	})
+	.partial()
+	.openapi('UpdateAlertConfig');
+
+export const AlertJobSchema = JobSummarySchema.omit({
+	score_breakdown: true,
+	state: true,
+	application_status: true,
+	vote: true,
+	vote_reasons: true,
+})
+	.extend({
+		/** Why it is here: a watched company, and/or the profile keywords in its title. */
+		matched: z.object({ company: z.boolean(), keywords: z.array(z.string()) }),
+		/** Acknowledging this covers this posting and everything before it. */
+		cursor: z.string(),
+	})
+	.openapi('AlertJob');
+
+export const AlertJobsResponseSchema = S(
+	z.object({
+		enabled: z.boolean(),
+		jobs: z.array(AlertJobSchema),
+		next_cursor: z.string().nullable(),
+		has_more: z.boolean(),
+	})
+).openapi('AlertJobsResponse');
+
+export const AckAlertsSchema = z.object({ cursor: AlertCursorSchema }).openapi('AckAlerts');
+
+export const AckAlertsResponseSchema = S(
+	z.object({ acknowledged_cursor: z.string(), acknowledged_at: z.string() })
+).openapi('AckAlertsResponse');
+
+// ============================================================================
 // Insights — the caller's search, summarised (routes/jobs/insights.ts)
 // ============================================================================
 

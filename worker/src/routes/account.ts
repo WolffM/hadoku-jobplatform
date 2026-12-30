@@ -29,6 +29,7 @@
  *                        them drops those boards from GET /directives unless
  *                        another person's profile also subscribes, which is
  *                        exactly what a subscription means.
+ *   profile_alerts       Their alert settings, and how far their reader got.
  *   job_profile_rank     Derived feed ranking for their profiles. Always safe
  *   job_profile_rank_state  to delete (the feed ranks live without it); kept
  *                        would be rows for profiles that no longer exist.
@@ -73,6 +74,10 @@ export const ERASED_TABLES: readonly { table: string; sql: string }[] = [
 	{
 		table: 'profile_companies',
 		sql: 'DELETE FROM profile_companies WHERE profile_id IN (SELECT id FROM profiles WHERE user_id = ?1)',
+	},
+	{
+		table: 'profile_alerts',
+		sql: 'DELETE FROM profile_alerts WHERE profile_id IN (SELECT id FROM profiles WHERE user_id = ?1)',
 	},
 	{
 		table: 'job_profile_rank',

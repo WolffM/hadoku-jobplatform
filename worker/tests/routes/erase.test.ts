@@ -33,6 +33,7 @@ function eraseAsEdge(userId: string, secret = EDGE_SECRET) {
 async function count(table: string, userId: string): Promise<number> {
 	const sql =
 		table === 'profile_companies' ||
+		table === 'profile_alerts' ||
 		table === 'job_profile_rank' ||
 		table === 'job_profile_rank_state'
 			? `SELECT COUNT(*) AS n FROM ${table} WHERE profile_id IN (SELECT id FROM profiles WHERE user_id = ?)`
@@ -66,6 +67,13 @@ async function seedPerson(userId: string): Promise<void> {
 		 VALUES (?, ?, 'greenhouse', 'acme', 'Acme', ?)`,
 		`pc-${userId}`,
 		profile,
+		now
+	);
+	await run(
+		`INSERT INTO profile_alerts (profile_id, enabled, acked_rowid, created_at, updated_at)
+		 VALUES (?, 1, 0, ?, ?)`,
+		profile,
+		now,
 		now
 	);
 	await run(
@@ -162,6 +170,7 @@ async function seedPerson(userId: string): Promise<void> {
 /** What seedPerson writes, per table. */
 const SEEDED: Record<string, number> = {
 	profile_companies: 1,
+	profile_alerts: 1,
 	job_profile_rank: 2,
 	job_profile_rank_state: 1,
 	profiles: 1,

@@ -447,6 +447,7 @@ app.openapi(
 		const now = new Date().toISOString();
 		await db.batch([
 			db.prepare('DELETE FROM profile_companies WHERE profile_id = ?').bind(id),
+			db.prepare('DELETE FROM profile_alerts WHERE profile_id = ?').bind(id),
 			db.prepare('DELETE FROM profiles WHERE id = ? AND user_id = ?').bind(id, userId),
 		]);
 		// job_profile_rank is keyed by profile, and its foreign key is on job_id —

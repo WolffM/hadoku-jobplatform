@@ -111,7 +111,8 @@ function wordRe(phrase: string): RegExp {
 	return re;
 }
 
-function wordHit(text: string, phrase: string): boolean {
+/** Does `text` contain `phrase` as whole words, case-insensitively? */
+export function wordHit(text: string, phrase: string): boolean {
 	const trimmed = phrase.trim();
 	if (!trimmed) return false;
 	return wordRe(trimmed).test(text);
